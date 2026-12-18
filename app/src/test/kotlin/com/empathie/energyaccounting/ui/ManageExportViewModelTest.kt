@@ -17,6 +17,7 @@ import com.empathie.energyaccounting.domain.model.ActivityTemplate
 import com.empathie.energyaccounting.domain.model.CheckInReminder
 import com.empathie.energyaccounting.domain.model.Direction
 import com.empathie.energyaccounting.domain.model.Entry
+import com.empathie.energyaccounting.domain.model.FeelingStateSelection
 import com.empathie.energyaccounting.domain.model.SystemDimensionKey
 import com.empathie.energyaccounting.domain.model.TimeSlot
 import com.empathie.energyaccounting.reminder.ReminderScheduler
@@ -229,6 +230,66 @@ class ManageExportViewModelTest {
         val second = viewModel.evaluateSlotAtCurrentClock(context, TimeSlot.EARLY_MORNING)
         assertTrue(second is SlotEvaluationResult.SuppressedEntriesExist)
         assertEquals(second, viewModel.lastSlotEvaluation.value)
+    }
+
+    @Test
+    fun `buildCsv includes the persisted feeling state column`() = runTest {
+        val repo = EnergyAccountingRepository(db1)
+        val cognitive = repo.observeActiveDimensions().first()
+            .first { it.systemKey == SystemDimensionKey.COGNITIVE }
+        repo.saveEntry(
+            Entry(
+                date = LocalDate.of(2026, 11, 12),
+                timeSlot = TimeSlot.EARLY_MORNING,
+                activity = "Tagged",
+                situationalNote = null,
+                direction = Direction.SPEND,
+                energyValue = 30,
+                dimension = cognitive,
+                createdAtEpochMillis = 1000L,
+                feelingState = FeelingStateSelection("overloaded", "fullhead", "foggy_slow"),
+            )
+        )
+        val viewModel = viewModel(repo)
+
+        val csv = String(viewModel.buildCsv())
+        val lines = csv.trim().lines()
+
+        assertEquals(
+            "Date,Time Slot,Activity,Situational Note,Direction,Signed Value,Dimension,Feeling State",
+            lines[0],
+        )
+        assertTrue(lines[1].endsWith(",overloaded/fullhead/foggy_slow"))
+    }
+
+    @Test
+    fun `buildCsv renders localized feelingState through the supplied label`() = runTest {
+        val repo = EnergyAccountingRepository(db1)
+        val cognitive = repo.observeActiveDimensions().first()
+            .first { it.systemKey == SystemDimensionKey.COGNITIVE }
+        repo.saveEntry(
+            Entry(
+                date = LocalDate.of(2026, 11, 12),
+                timeSlot = TimeSlot.EARLY_MORNING,
+                activity = "Tagged",
+                situationalNote = null,
+                direction = Direction.SPEND,
+                energyValue = 30,
+                dimension = cognitive,
+                createdAtEpochMillis = 1000L,
+                feelingState = FeelingStateSelection("overloaded", "fullhead", "foggy_slow"),
+            )
+        )
+        val viewModel = viewModel(repo)
+
+        val csv = String(
+            viewModel.buildCsv(
+                feelingStateLabel = { "Overloaded · Head feels full · Foggy · slow" },
+            )
+        )
+        val lines = csv.trim().lines()
+
+        assertTrue(lines[1].endsWith(",Overloaded · Head feels full · Foggy · slow"))
     }
 
     @Test

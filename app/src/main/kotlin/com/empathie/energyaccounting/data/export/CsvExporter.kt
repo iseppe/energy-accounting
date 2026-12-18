@@ -2,6 +2,7 @@ package com.empathie.energyaccounting.data.export
 
 import com.empathie.energyaccounting.domain.model.EnergyDimension
 import com.empathie.energyaccounting.domain.model.Entry
+import com.empathie.energyaccounting.domain.model.FeelingStateSelection
 import com.empathie.energyaccounting.domain.service.EnergyFormatter
 
 /**
@@ -20,11 +21,13 @@ object CsvExporter {
         "Direction",
         "Signed Value",
         "Dimension",
+        "Feeling State",
     )
 
     fun exportEntries(
         entries: List<Entry>,
         dimensionLabel: (EnergyDimension) -> String = { it.name },
+        feelingStateLabel: (FeelingStateSelection) -> String = { it.toStorageKey() },
     ): String = buildString {
         appendLine(HEADER.joinToString(","))
         entries
@@ -39,6 +42,7 @@ object CsvExporter {
                         entry.direction.name,
                         EnergyFormatter.formatSignedValue(entry.direction, entry.energyValue),
                         dimensionLabel(entry.dimension),
+                        entry.feelingState?.let(feelingStateLabel).orEmpty(),
                     ).joinToString(",") { escape(it) }
                 )
             }

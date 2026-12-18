@@ -44,11 +44,14 @@ class PractitionerPdfGenerator {
                 val ledger = account.ledgerFor(timeSlot)
                 ledger.entries.forEach { entry ->
                     val note = entry.situationalNote?.let { " - $it" }.orEmpty()
+                    val feelingState = entry.feelingState?.let {
+                        "\n${labels.feelingStatePrefix}: ${labels.resolveFeelingState(it)}"
+                    }.orEmpty()
                     report.tableRow(
                         listOf(
                             "${EnergyFormatter.formatDate(account.date)}\n" +
                                 (labels.timeSlotNames[timeSlot] ?: timeSlot.name),
-                            "${entry.activity}$note",
+                            "${entry.activity}$note$feelingState",
                             labels.resolveDimensionName(entry.dimension),
                             EnergyFormatter.formatSignedValue(entry.direction, entry.energyValue),
                         )

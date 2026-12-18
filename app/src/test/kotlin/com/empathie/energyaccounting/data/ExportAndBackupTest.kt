@@ -18,6 +18,11 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.int
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import org.junit.After
 import org.junit.Assert.*
 import org.junit.Before
@@ -202,8 +207,8 @@ class ExportAndBackupTest {
         )
         val csv = CsvExporter.exportEntries(listOf(entry))
         val lines = csv.trim().lines()
-        assertEquals("Date,Time Slot,Activity,Situational Note,Direction,Signed Value,Dimension", lines[0])
-        assertEquals("12/11/2026,EARLY_MORNING,\"School arrival, late\",\"People were looking (\"\"situational\"\")\",SPEND,-60,Sensory", lines[1])
+        assertEquals("Date,Time Slot,Activity,Situational Note,Direction,Signed Value,Dimension,Feeling State", lines[0])
+        assertEquals("12/11/2026,EARLY_MORNING,\"School arrival, late\",\"People were looking (\"\"situational\"\")\",SPEND,-60,Sensory,", lines[1])
     }
 
     @Test
@@ -451,6 +456,389 @@ class ExportAndBackupTest {
         assertTrue(evening.isEnabled)
         assertEquals(21, evening.hour)
         assertEquals(30, evening.minute)
+    }
+
+    @Test
+    fun `exportJson emits schema version 4 with feelingState and null on untagged entries`() = runTest {
+        val repo = EnergyAccountingRepository(db1)
+        val date = LocalDate.of(2026, 11, 12)
+        val dimension = repo.observeActiveDimensions().first().first()
+        repo.saveEntry(
+            Entry(
+                date = date,
+                timeSlot = TimeSlot.LATE_MORNING,
+                activity = "Tagged",
+                situationalNote = null,
+                direction = Direction.SPEND,
+                energyValue = 10,
+                dimension = dimension,
+                createdAtEpochMillis = 100L,
+                feelingState = FeelingStateSelection("overloaded", "fullhead", "foggy_slow"),
+            )
+        )
+        repo.saveEntry(
+            Entry(
+                date = date,
+                timeSlot = TimeSlot.LATE_MORNING,
+                activity = "Untagged",
+                situationalNote = null,
+                direction = Direction.SPEND,
+                energyValue = 10,
+                dimension = dimension,
+                createdAtEpochMillis = 200L,
+            )
+        )
+
+        val root = Json.parseToJsonElement(BackupSerializer(db1).exportJson()).jsonObject
+        assertEquals(4, root.getValue("schemaVersion").jsonPrimitive.int)
+        val entries = root.getValue("entries").jsonArray.associateBy {
+            it.jsonObject.getValue("activity").jsonPrimitive.content
+        }
+        assertEquals(
+            "overloaded/fullhead/foggy_slow",
+            entries.getValue("Tagged").jsonObject.getValue("feelingState").jsonPrimitive.contentOrNull,
+        )
+        assertNull(entries.getValue("Untagged").jsonObject.getValue("feelingState").jsonPrimitive.contentOrNull)
+    }
+
+    @Test
+    fun `replace restore round-trips feelingState`() = runTest {
+        val date = LocalDate.of(2026, 11, 12)
+        val repo1 = EnergyAccountingRepository(db1)
+        val dimension = repo1.observeActiveDimensions().first().first()
+        val selection = FeelingStateSelection("overloaded", "fullhead", "foggy_slow")
+        repo1.saveEntry(
+            Entry(
+                date = date,
+                timeSlot = TimeSlot.LATE_MORNING,
+                activity = "Tagged",
+                situationalNote = null,
+                direction = Direction.SPEND,
+                energyValue = 10,
+                dimension = dimension,
+                createdAtEpochMillis = 100L,
+                feelingState = selection,
+            )
+        )
+        val json = BackupSerializer(db1).exportJson()
+
+        BackupSerializer(db2).restoreJson(json, RestoreMode.REPLACE)
+
+        val restored = EnergyAccountingRepository(db2)
+            .observeDailyAccount(date).first()
+            .ledgerFor(TimeSlot.LATE_MORNING).entries.single()
+        assertEquals("Tagged", restored.activity)
+        assertEquals(selection, restored.feelingState)
+        assertEquals("overloaded/fullhead/foggy_slow", db2.dao().getEntry(restored.id)?.feelingState)
+    }
+
+    @Test
+    fun `merge restore round-trips feelingState`() = runTest {
+        val date = LocalDate.of(2026, 11, 12)
+        val repo1 = EnergyAccountingRepository(db1)
+        val dimension = repo1.observeActiveDimensions().first().first()
+        val selection = FeelingStateSelection("overloaded", "fullhead")
+        repo1.saveEntry(
+            Entry(
+                date = date,
+                timeSlot = TimeSlot.LATE_MORNING,
+                activity = "Tagged",
+                situationalNote = null,
+                direction = Direction.SPEND,
+                energyValue = 10,
+                dimension = dimension,
+                createdAtEpochMillis = 100L,
+                feelingState = selection,
+            )
+        )
+        val json = BackupSerializer(db1).exportJson()
+
+        BackupSerializer(db2).restoreJson(json, RestoreMode.MERGE)
+
+        val restored = EnergyAccountingRepository(db2)
+            .observeDailyAccount(date).first()
+            .ledgerFor(TimeSlot.LATE_MORNING).entries.single()
+        assertEquals(selection, restored.feelingState)
+    }
+
+    @Test
+    fun `restoring v1 v2 and v3 backups leaves feelingState null`() = runTest {
+        val v2 = """
+            {"schemaVersion":2,"dimensions":[{"id":1,"name":"Physical","systemKey":"PHYSICAL","colorIndex":0}],
+             "entries":[{"dateIso":"2026-11-12","timeSlot":"LATE_MORNING","activity":"Safe",
+             "direction":"SPEND","energyValue":10,"dimensionId":1,"createdAtEpochMillis":100}]}
+        """.trimIndent()
+        val v1 = v2.replace("\"schemaVersion\":2", "\"schemaVersion\":1")
+            .replace("\"dimensionId\"", "\"primaryDimensionId\"")
+        val v3 = v2.replace("\"schemaVersion\":2", "\"schemaVersion\":3")
+            .replace("\"createdAtEpochMillis\":100}", "\"createdAtEpochMillis\":100,\"positionInSlot\":0}")
+        val repo = EnergyAccountingRepository(db2)
+
+        for (backup in listOf(v1, v2, v3)) {
+            BackupSerializer(db2).restoreJson(backup, RestoreMode.REPLACE)
+            val entry = repo.observeDailyAccount(LocalDate.of(2026, 11, 12)).first()
+                .ledgerFor(TimeSlot.LATE_MORNING).entries.single()
+            assertEquals("Safe", entry.activity)
+            assertNull(entry.feelingState)
+            assertEquals("Safe", db2.dao().getEntry(entry.id)?.activity)
+            assertNull(db2.dao().getEntry(entry.id)?.feelingState)
+        }
+    }
+
+    @Test
+    fun `v4 restore rejects unknown or malformed feelingState before mutating data`() = runTest {
+        val date = LocalDate.of(2026, 11, 12)
+        val repo = EnergyAccountingRepository(db2)
+        addEntry(repo, date, "Existing", 100L)
+        val template = """
+            {"schemaVersion":4,"dimensions":[{"id":1,"name":"Physical","systemKey":"PHYSICAL","colorIndex":0}],
+             "entries":[{"dateIso":"2026-11-12","timeSlot":"LATE_MORNING","activity":"Imported",
+             "direction":"SPEND","energyValue":10,"dimensionId":1,"createdAtEpochMillis":200,
+             "positionInSlot":0,"feelingState":"REPLACE_ME"}]}
+        """.trimIndent()
+
+        for (raw in listOf("bogus/state", "overloaded/", "overloaded/fullhead/unknown_cue", "")) {
+            val backup = template.replace("REPLACE_ME", raw)
+            assertTrue(runCatching {
+                BackupSerializer(db2).restoreJson(backup, RestoreMode.REPLACE)
+            }.isFailure)
+            assertEquals(
+                listOf("Existing"),
+                repo.observeDailyAccount(date).first()
+                    .ledgerFor(TimeSlot.LATE_MORNING).entries.map { it.activity },
+            )
+        }
+    }
+
+    @Test
+    fun `merge deduplicates identical entries with the same feelingState`() = runTest {
+        val date = LocalDate.of(2026, 11, 12)
+        val repo1 = EnergyAccountingRepository(db1)
+        val repo2 = EnergyAccountingRepository(db2)
+        val dimension = repo1.observeActiveDimensions().first().first()
+        val selection = FeelingStateSelection("overloaded", "fullhead")
+        repo1.saveEntry(
+            Entry(
+                date = date,
+                timeSlot = TimeSlot.LATE_MORNING,
+                activity = "Shared",
+                situationalNote = null,
+                direction = Direction.SPEND,
+                energyValue = 10,
+                dimension = dimension,
+                createdAtEpochMillis = 1000L,
+                feelingState = selection,
+            )
+        )
+        val json = BackupSerializer(db1).exportJson()
+
+        repeat(2) {
+            BackupSerializer(db2).restoreJson(json, RestoreMode.MERGE)
+            val entries = repo2.observeDailyAccount(date).first()
+                .ledgerFor(TimeSlot.LATE_MORNING).entries
+            assertEquals(1, entries.size)
+            assertEquals(selection, entries.single().feelingState)
+        }
+    }
+
+    @Test
+    fun `merge preserves otherwise-identical entries that differ only by feelingState`() = runTest {
+        val date = LocalDate.of(2026, 11, 12)
+        val repo1 = EnergyAccountingRepository(db1)
+        val repo2 = EnergyAccountingRepository(db2)
+        val selection = FeelingStateSelection("overloaded", "fullhead")
+        val dimension1 = repo1.observeActiveDimensions().first().first()
+        repo1.saveEntry(
+            Entry(
+                date = date,
+                timeSlot = TimeSlot.LATE_MORNING,
+                activity = "Shared",
+                situationalNote = null,
+                direction = Direction.SPEND,
+                energyValue = 10,
+                dimension = dimension1,
+                createdAtEpochMillis = 1000L,
+                feelingState = selection,
+            )
+        )
+        val json = BackupSerializer(db1).exportJson()
+
+        val dimension2 = repo2.observeActiveDimensions().first().first()
+        repo2.saveEntry(
+            Entry(
+                date = date,
+                timeSlot = TimeSlot.LATE_MORNING,
+                activity = "Shared",
+                situationalNote = null,
+                direction = Direction.SPEND,
+                energyValue = 10,
+                dimension = dimension2,
+                createdAtEpochMillis = 1000L,
+                feelingState = null,
+            )
+        )
+        BackupSerializer(db2).restoreJson(json, RestoreMode.MERGE)
+
+        val entries = repo2.observeDailyAccount(date).first()
+            .ledgerFor(TimeSlot.LATE_MORNING).entries
+        assertEquals(2, entries.size)
+        assertEquals(
+            setOf<FeelingStateSelection?>(null, selection),
+            entries.map { it.feelingState }.toSet(),
+        )
+    }
+
+    @Test
+    fun `CSV export appends feeling state column with storage key fallback`() {
+        val dimension = EnergyDimension(1L, "Physical", SystemDimensionKey.PHYSICAL, 0)
+        val date = LocalDate.of(2026, 11, 12)
+        val tagged = Entry(
+            date = date, timeSlot = TimeSlot.LATE_MORNING, activity = "Tagged", situationalNote = null,
+            direction = Direction.SPEND, energyValue = 10, dimension = dimension,
+            createdAtEpochMillis = 100L, positionInSlot = 0L,
+            feelingState = FeelingStateSelection("overloaded", "fullhead", "foggy_slow"),
+        )
+        val untagged = Entry(
+            date = date, timeSlot = TimeSlot.LATE_MORNING, activity = "Untagged", situationalNote = null,
+            direction = Direction.SPEND, energyValue = 10, dimension = dimension,
+            createdAtEpochMillis = 200L, positionInSlot = 1L,
+        )
+
+        val csv = CsvExporter.exportEntries(listOf(tagged, untagged))
+        val lines = csv.trim().lines()
+
+        assertEquals(
+            "Date,Time Slot,Activity,Situational Note,Direction,Signed Value,Dimension,Feeling State",
+            lines[0],
+        )
+        assertEquals(
+            "12/11/2026,LATE_MORNING,Tagged,,SPEND,-10,Physical,overloaded/fullhead/foggy_slow",
+            lines[1],
+        )
+        assertEquals("12/11/2026,LATE_MORNING,Untagged,,SPEND,-10,Physical,", lines[2])
+    }
+
+    @Test
+    fun `CSV export uses supplied localized feeling state label and escapes it`() {
+        val dimension = EnergyDimension(1L, "Physical", SystemDimensionKey.PHYSICAL, 0)
+        val date = LocalDate.of(2026, 11, 12)
+        fun entry(
+            name: String,
+            createdAt: Long,
+            position: Long,
+            feelingState: FeelingStateSelection?,
+        ) = Entry(
+            date = date, timeSlot = TimeSlot.LATE_MORNING, activity = name, situationalNote = null,
+            direction = Direction.SPEND, energyValue = 10, dimension = dimension,
+            createdAtEpochMillis = createdAt, positionInSlot = position,
+            feelingState = feelingState,
+        )
+        val tagged = entry(
+            "Tagged",
+            100L,
+            0L,
+            FeelingStateSelection("overloaded", "fullhead", "foggy_slow"),
+        )
+        val untagged = entry("Untagged", 200L, 1L, null)
+
+        val csv = CsvExporter.exportEntries(
+            listOf(tagged, untagged),
+            feelingStateLabel = { "Overloaded · Head feels full · Foggy · slow" },
+        )
+        val lines = csv.trim().lines()
+
+        assertTrue(lines[0].endsWith("Dimension,Feeling State"))
+        assertEquals(
+            "12/11/2026,LATE_MORNING,Tagged,,SPEND,-10,Physical,Overloaded · Head feels full · Foggy · slow",
+            lines[1],
+        )
+        assertEquals("12/11/2026,LATE_MORNING,Untagged,,SPEND,-10,Physical,", lines[2])
+
+        val quotedCsv = CsvExporter.exportEntries(
+            listOf(tagged),
+            feelingStateLabel = { "Overloaded, Head" },
+        )
+        assertTrue(quotedCsv.contains(",Physical,\"Overloaded, Head\""))
+    }
+
+    @Test
+    fun `PdfLabels resolves localized feeling states and loads from context`() {
+        val selection = FeelingStateSelection("overloaded", "fullhead", "foggy_slow")
+        val labels = PdfLabels.english.copy(
+            feelingStatePrefix = "Stato",
+            frequentStates = "Stati frequenti",
+            feelingStateLabels = mapOf(
+                "overloaded" to "Sovraccarico",
+                "overloaded/fullhead" to "Testa piena",
+                "overloaded/fullhead/foggy_slow" to "Offuscato · lento",
+            ),
+        )
+        assertEquals("Stato", labels.feelingStatePrefix)
+        assertEquals("Stati frequenti", labels.frequentStates)
+        assertEquals("Sovraccarico · Testa piena · Offuscato · lento", labels.resolveFeelingState(selection))
+        assertEquals("Sovraccarico", labels.resolveFeelingState(FeelingStateSelection("overloaded")))
+        assertEquals("Sovraccarico", labels.resolveFeelingStateName("overloaded"))
+        assertEquals("unknown", labels.resolveFeelingStateName("unknown"))
+        assertEquals(
+            "Overloaded · Head feels full · Foggy · slow",
+            PdfLabels.english.resolveFeelingState(selection),
+        )
+
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val fromContext = PdfLabels.from(context)
+        assertEquals("State", fromContext.feelingStatePrefix)
+        assertEquals("Frequent states", fromContext.frequentStates)
+        assertEquals(
+            "Overloaded · Head feels full · Foggy · slow",
+            fromContext.resolveFeelingState(selection),
+        )
+    }
+
+    @Test
+    fun `PDF renders feeling state line in the Activity cell only when present`() {
+        val date = LocalDate.of(2026, 11, 12)
+        val dimension = EnergyDimension(1L, "Physical", SystemDimensionKey.PHYSICAL, 0)
+        val tagged = Entry(
+            date = date, timeSlot = TimeSlot.LATE_MORNING, activity = "Tagged", situationalNote = null,
+            direction = Direction.SPEND, energyValue = 10, dimension = dimension,
+            createdAtEpochMillis = 100L, positionInSlot = 0L,
+            feelingState = FeelingStateSelection("overloaded", "fullhead", "foggy_slow"),
+        )
+        val untagged = Entry(
+            date = date, timeSlot = TimeSlot.LATE_MORNING, activity = "Plain", situationalNote = null,
+            direction = Direction.SPEND, energyValue = 10, dimension = dimension,
+            createdAtEpochMillis = 200L, positionInSlot = 1L,
+        )
+        val entries = listOf(tagged, untagged)
+        val account = DailyAccount.fromEntries(date, entries)
+        val insights = InsightsCalculator.calculate(date, date, entries, listOf(dimension))
+        val out = ByteArrayOutputStream()
+        PractitionerPdfGenerator().generateReport(
+            out, date, date, listOf(account), insights, PdfLabels.english,
+        )
+        val pdf = String(out.toByteArray(), Charsets.ISO_8859_1)
+
+        assertTrue(
+            "PDF must include the state line inside the Activity cell",
+            pdf.contains("State: Overloaded · Head feels full · Foggy · slow"),
+        )
+        assertEquals(
+            1,
+            Regex(Regex.escape("State: Overloaded · Head feels full · Foggy · slow")).findAll(pdf).count(),
+        )
+        assertTrue(pdf.contains("Plain"))
+
+        val plainOut = ByteArrayOutputStream()
+        val plainEntries = listOf(untagged)
+        PractitionerPdfGenerator().generateReport(
+            plainOut,
+            date,
+            date,
+            listOf(DailyAccount.fromEntries(date, plainEntries)),
+            InsightsCalculator.calculate(date, date, plainEntries, listOf(dimension)),
+            PdfLabels.english,
+        )
+        assertFalse(String(plainOut.toByteArray(), Charsets.ISO_8859_1).contains("State:"))
     }
 
     @Test

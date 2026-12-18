@@ -99,6 +99,7 @@ import com.empathie.energyaccounting.ui.common.DateField
 import com.empathie.energyaccounting.ui.common.EnergyDirectionAndValueSelector
 import com.empathie.energyaccounting.ui.common.LocalAppHaptics
 import com.empathie.energyaccounting.ui.common.SelectablePill
+import com.empathie.energyaccounting.ui.common.formatFeelingStateFull
 import com.empathie.energyaccounting.ui.daily.dimensionLabel
 import com.empathie.energyaccounting.ui.daily.timeSlotLabel
 import com.empathie.energyaccounting.ui.theme.LocalEmpathieColors
@@ -222,7 +223,10 @@ fun ManageExportScreen(viewModel: ManageExportViewModel, updateViewModel: Update
                             PdfLabels.from(context),
                         )
 
-                        ExportKind.CSV -> viewModel.buildCsv { dimensionLabel(context, it) }
+                        ExportKind.CSV -> viewModel.buildCsv(
+                            dimensionLabel = { dimensionLabel(context, it) },
+                            feelingStateLabel = { formatFeelingStateFull(context, it) },
+                        )
                         ExportKind.JSON -> viewModel.buildJson()
                         ExportKind.DEBUG_LOG -> viewModel.buildDebugLog(
                             buildId = BuildConfig.BUILD_ID,

@@ -18,6 +18,7 @@ import com.empathie.energyaccounting.domain.model.ActivityTemplate
 import com.empathie.energyaccounting.domain.model.CheckInReminder
 import com.empathie.energyaccounting.domain.model.DailyAccount
 import com.empathie.energyaccounting.domain.model.EnergyDimension
+import com.empathie.energyaccounting.domain.model.FeelingStateSelection
 import com.empathie.energyaccounting.domain.model.TimeSlot
 import com.empathie.energyaccounting.domain.service.InsightsCalculator
 import com.empathie.energyaccounting.reminder.CheckInReminderReceiver
@@ -218,8 +219,9 @@ class ManageExportViewModel(
 
     suspend fun buildCsv(
         dimensionLabel: (EnergyDimension) -> String = { it.name },
+        feelingStateLabel: (FeelingStateSelection) -> String = { it.toStorageKey() },
     ): ByteArray = withContext(Dispatchers.IO) {
-        CsvExporter.exportEntries(repo.getAllEntries(), dimensionLabel).toByteArray()
+        CsvExporter.exportEntries(repo.getAllEntries(), dimensionLabel, feelingStateLabel).toByteArray()
     }
 
     suspend fun buildJson(): ByteArray = withContext(Dispatchers.IO) {
