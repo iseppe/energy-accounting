@@ -44,6 +44,10 @@ _Avoid_: Comment, memo, sub-activity
 A reusable blueprint learned from previously logged Activities (or pinned by the user) that pre-fills default Direction, Energy Value, and Energy Dimension without being overwritten by one-off daily adjustments.
 _Avoid_: Preset, shortcut, favorite
 
+**Feeling State** (*Stato emotivo* / *Come stai adesso*):
+An optional, structured three-level self-description on an individual Entry: a Core State (one of 12 plain-language states, e.g. `Overloaded`), an optional Experience Phrase, and an optional Concrete Cue. It captures how a specific moment felt and is orthogonal to Direction, Energy Value, and Energy Dimension.
+_Avoid_: Mood, emotion tag, feeling wheel, secondary dimension
+
 ### Dimensions & Reminders
 
 **Energy Dimension**:
