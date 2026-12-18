@@ -854,5 +854,905 @@
   "update_simulate_dev": {
     "en": "Show update dialog",
     "it": "Mostra finestra aggiornamento"
+  },
+  "feeling_state_section": {
+    "en": "Feeling state (optional)",
+    "it": "Stato emotivo (facoltativo)"
+  },
+  "feeling_state_empty_title": {
+    "en": "Explore how this feels",
+    "it": "Esplora come ti senti"
+  },
+  "feeling_state_empty_subtitle": {
+    "en": "Plain-language phrases when words are hard",
+    "it": "Frasi semplici quando mancano le parole"
+  },
+  "feeling_state_picker_title": {
+    "en": "How are you right now?",
+    "it": "Come stai adesso?"
+  },
+  "feeling_state_mode_wheel": {
+    "en": "Wheel",
+    "it": "Ruota"
+  },
+  "feeling_state_mode_list": {
+    "en": "List & Search",
+    "it": "Elenco e ricerca"
+  },
+  "feeling_state_search_placeholder": {
+    "en": "Search phrases or feelings",
+    "it": "Cerca frasi o sensazioni"
+  },
+  "feeling_state_not_sure": {
+    "en": "Not sure",
+    "it": "Non lo so"
+  },
+  "feeling_state_wheel_center_top": {
+    "en": "How are you",
+    "it": "Come stai"
+  },
+  "feeling_state_wheel_center_bottom": {
+    "en": "right now?",
+    "it": "adesso?"
+  },
+  "feeling_state_step2_hint": {
+    "en": "Pick a phrase, or stop here",
+    "it": "Scegli una frase, oppure fermati qui"
+  },
+  "feeling_state_all_states": {
+    "en": "All states",
+    "it": "Tutti gli stati"
+  },
+  "feeling_state_clear": {
+    "en": "Clear",
+    "it": "Rimuovi"
+  },
+  "feeling_state_use_prefix": {
+    "en": "Use: %1$s",
+    "it": "Usa: %1$s"
+  },
+  "feeling_state_use_empty": {
+    "en": "Use",
+    "it": "Usa"
+  },
+  "feeling_state_no_results": {
+    "en": "No matching phrases",
+    "it": "Nessuna frase corrispondente"
+  },
+  "clear_feeling_state": {
+    "en": "Clear feeling state",
+    "it": "Rimuovi stato emotivo"
+  },
+  "insights_frequent_states": {
+    "en": "Frequent states",
+    "it": "Stati frequenti"
+  },
+  "insights_states_tagged_subtitle": {
+    "en": "%1$d of %2$d entries",
+    "it": "%1$d voci su %2$d"
+  },
+  "pdf_feeling_state_prefix": {
+    "en": "State",
+    "it": "Stato"
+  },
+  "pdf_frequent_states": {
+    "en": "Frequent states",
+    "it": "Stati frequenti"
+  },
+  "feeling_state_regulated": {
+    "en": "Regulated",
+    "it": "Regolato"
+  },
+  "feeling_emo_regulated": {
+    "en": "calm",
+    "it": "calmo"
+  },
+  "feeling_phrase_regulated_steady": {
+    "en": "Steady & grounded",
+    "it": "Stabile e radicato"
+  },
+  "feeling_cue_regulated_steady_calm_present": {
+    "en": "Calm · present",
+    "it": "Calmo · presente"
+  },
+  "feeling_cue_regulated_steady_safe_solid": {
+    "en": "Safe · solid",
+    "it": "Al sicuro · solido"
+  },
+  "feeling_phrase_regulated_open": {
+    "en": "Open to others",
+    "it": "Aperto agli altri"
+  },
+  "feeling_cue_regulated_open_warm_reachable": {
+    "en": "Warm · reachable",
+    "it": "Disponibile · caldo"
+  },
+  "feeling_cue_regulated_open_at_ease": {
+    "en": "At ease",
+    "it": "A mio agio"
+  },
+  "feeling_phrase_regulated_clear": {
+    "en": "Clear-headed",
+    "it": "Mente lucida"
+  },
+  "feeling_cue_regulated_clear_focused_awake": {
+    "en": "Focused · awake",
+    "it": "Concentrato · sveglio"
+  },
+  "feeling_cue_regulated_clear_easy_thinking": {
+    "en": "Easy thinking",
+    "it": "Pensiero fluido"
+  },
+  "feeling_phrase_regulated_capable": {
+    "en": "Able to handle things",
+    "it": "Capace di gestire"
+  },
+  "feeling_cue_regulated_capable_ready_steady": {
+    "en": "Ready · steady",
+    "it": "Pronto · reattivo"
+  },
+  "feeling_cue_regulated_capable_can_do": {
+    "en": "I can do this",
+    "it": "Ce la faccio"
+  },
+  "feeling_phrase_regulated_rested": {
+    "en": "Rested & enough",
+    "it": "Riposato e soddisfatto"
+  },
+  "feeling_cue_regulated_rested_content_rested": {
+    "en": "Content · rested",
+    "it": "Abbastanza bene"
+  },
+  "feeling_cue_regulated_rested_full_enough": {
+    "en": "Full enough",
+    "it": "Energia piena"
+  },
+  "feeling_state_activated": {
+    "en": "Activated",
+    "it": "Attivato"
+  },
+  "feeling_emo_activated": {
+    "en": "energized",
+    "it": "carico"
+  },
+  "feeling_phrase_activated_focus": {
+    "en": "Deep in focus",
+    "it": "Immerso nel focus"
+  },
+  "feeling_cue_activated_focus_locked_in": {
+    "en": "Locked in · absorbed",
+    "it": "Dentro · assorbito"
+  },
+  "feeling_cue_activated_focus_no_clock": {
+    "en": "Lost track of time",
+    "it": "Perso senza orologio"
+  },
+  "feeling_phrase_activated_interest": {
+    "en": "Pulled by interest",
+    "it": "Trascinato dall'interesse"
+  },
+  "feeling_cue_activated_interest_high_momentum": {
+    "en": "High momentum",
+    "it": "Pieno di slancio"
+  },
+  "feeling_cue_activated_interest_hard_to_stop": {
+    "en": "Hard to stop",
+    "it": "Fatico a staccarmi"
+  },
+  "feeling_phrase_activated_updown": {
+    "en": "Up and down",
+    "it": "Alti e bassi"
+  },
+  "feeling_cue_activated_updown_fast_unstoppable": {
+    "en": "Fast · unstoppable",
+    "it": "Veloce · inarrestabile"
+  },
+  "feeling_cue_activated_updown_sudden_drop": {
+    "en": "Sudden drop",
+    "it": "Crollo improvviso"
+  },
+  "feeling_phrase_activated_stim": {
+    "en": "Need to move or stim",
+    "it": "Bisogno di muovermi"
+  },
+  "feeling_cue_activated_stim_restless_buzzing": {
+    "en": "Restless · buzzing",
+    "it": "Irrequieto · fremente"
+  },
+  "feeling_cue_activated_stim_need_outlet": {
+    "en": "Need an outlet",
+    "it": "Devo scaricare"
+  },
+  "feeling_phrase_activated_wired": {
+    "en": "Too wired to slow down",
+    "it": "Troppo acceso"
+  },
+  "feeling_cue_activated_wired_keyed_up": {
+    "en": "Keyed up · bright",
+    "it": "Eccitato · su di giri"
+  },
+  "feeling_cue_activated_wired_off_balance": {
+    "en": "Off balance",
+    "it": "Sbilanciato"
+  },
+  "feeling_state_overloaded": {
+    "en": "Overloaded",
+    "it": "Sovraccarico"
+  },
+  "feeling_emo_overloaded": {
+    "en": "overwhelmed",
+    "it": "sopraffatto"
+  },
+  "feeling_phrase_overloaded_sensory": {
+    "en": "Too much noise or light",
+    "it": "Troppo rumore o luce"
+  },
+  "feeling_cue_overloaded_sensory_on_edge": {
+    "en": "On edge · prickly",
+    "it": "Nervoso · pelle sensibile"
+  },
+  "feeling_cue_overloaded_sensory_need_to_leave": {
+    "en": "Hurts · need to leave",
+    "it": "Fa male · devo uscire"
+  },
+  "feeling_phrase_overloaded_fullhead": {
+    "en": "Head feels full",
+    "it": "Testa troppo piena"
+  },
+  "feeling_cue_overloaded_fullhead_foggy_slow": {
+    "en": "Foggy · slow",
+    "it": "Nebbia · lento"
+  },
+  "feeling_cue_overloaded_fullhead_stuck_blank": {
+    "en": "Stuck · nothing clicks",
+    "it": "Bloccato · non parte niente"
+  },
+  "feeling_phrase_overloaded_switchoff": {
+    "en": "Can't switch off",
+    "it": "Non riesco a staccare"
+  },
+  "feeling_cue_overloaded_switchoff_one_more_minute": {
+    "en": "Just one more minute",
+    "it": "Ancora un minuto"
+  },
+  "feeling_cue_overloaded_switchoff_stuck_transition": {
+    "en": "Stuck transitioning",
+    "it": "Bloccato sul cambio"
+  },
+  "feeling_phrase_overloaded_people": {
+    "en": "Too many people",
+    "it": "Troppe persone attorno"
+  },
+  "feeling_cue_overloaded_people_need_quiet": {
+    "en": "Need quiet now",
+    "it": "Bisogno di silenzio"
+  },
+  "feeling_cue_overloaded_people_done_talking": {
+    "en": "Done talking",
+    "it": "Ho già dato tutto"
+  },
+  "feeling_phrase_overloaded_notime": {
+    "en": "Running out of time",
+    "it": "Senza più tempo"
+  },
+  "feeling_cue_overloaded_notime_rushed_behind": {
+    "en": "Rushed · behind",
+    "it": "Di fretta · indietro"
+  },
+  "feeling_cue_overloaded_notime_panicked_squeezed": {
+    "en": "Panicked · squeezed",
+    "it": "In affanno"
+  },
+  "feeling_state_dysregulated": {
+    "en": "Dysregulated",
+    "it": "Disregolato"
+  },
+  "feeling_emo_dysregulated": {
+    "en": "angry",
+    "it": "arrabbiato"
+  },
+  "feeling_phrase_dysregulated_unfair": {
+    "en": "Feels deeply unfair",
+    "it": "È profondamente ingiusto"
+  },
+  "feeling_cue_dysregulated_unfair_too_unfair": {
+    "en": "Too unfair",
+    "it": "Troppo ingiusto"
+  },
+  "feeling_cue_dysregulated_unfair_cant_let_go": {
+    "en": "Can't let it go",
+    "it": "Non riesco a lasciar andare"
+  },
+  "feeling_phrase_dysregulated_meltdown": {
+    "en": "About to boil over",
+    "it": "Sul punto di esplodere"
+  },
+  "feeling_cue_dysregulated_meltdown_losing_control": {
+    "en": "Losing control · shaking",
+    "it": "Perdo il controllo"
+  },
+  "feeling_cue_dysregulated_meltdown_bursting_out": {
+    "en": "Bursting out",
+    "it": "Fuori misura"
+  },
+  "feeling_phrase_dysregulated_allatonce": {
+    "en": "Everything at once",
+    "it": "Tutto insieme addosso"
+  },
+  "feeling_cue_dysregulated_allatonce_wobbly_too_much": {
+    "en": "Wobbly · too much",
+    "it": "Traballante · troppo"
+  },
+  "feeling_cue_dysregulated_allatonce_drowning": {
+    "en": "Drowning all at once",
+    "it": "Soffocato in un colpo"
+  },
+  "feeling_phrase_dysregulated_snappy": {
+    "en": "Snappy & short-fused",
+    "it": "Scattoso, poca pazienza"
+  },
+  "feeling_cue_dysregulated_snappy_short_patience": {
+    "en": "Short patience",
+    "it": "Reagisco di scatto"
+  },
+  "feeling_cue_dysregulated_snappy_regret_after": {
+    "en": "Regret right after",
+    "it": "Dispiaciuto subito dopo"
+  },
+  "feeling_phrase_dysregulated_wrong": {
+    "en": "Something feels wrong",
+    "it": "Qualcosa non torna"
+  },
+  "feeling_cue_dysregulated_wrong_irritated_stuck": {
+    "en": "Irritated · stuck on it",
+    "it": "Infastidito · fisso lì"
+  },
+  "feeling_cue_dysregulated_wrong_cant_unsee": {
+    "en": "Can't unsee it",
+    "it": "Non posso ignorarlo"
+  },
+  "feeling_state_shutdown": {
+    "en": "Shutdown",
+    "it": "Shutdown"
+  },
+  "feeling_emo_shutdown": {
+    "en": "drained",
+    "it": "svuotato"
+  },
+  "feeling_phrase_shutdown_spent": {
+    "en": "Completely spent",
+    "it": "Completamente a terra"
+  },
+  "feeling_cue_shutdown_spent_running_out": {
+    "en": "Slow · running out",
+    "it": "Lento · in riserva"
+  },
+  "feeling_cue_shutdown_spent_offline": {
+    "en": "Offline · nothing left",
+    "it": "Offline · niente più"
+  },
+  "feeling_phrase_shutdown_empty": {
+    "en": "Empty inside",
+    "it": "Vuoto dentro"
+  },
+  "feeling_cue_shutdown_empty_flat_gray": {
+    "en": "Flat · gray",
+    "it": "Piatto · grigio"
+  },
+  "feeling_cue_shutdown_empty_feel_nothing": {
+    "en": "Feel nothing",
+    "it": "Non sento nulla"
+  },
+  "feeling_phrase_shutdown_pointless": {
+    "en": "Nothing feels worth it",
+    "it": "Niente ha senso ora"
+  },
+  "feeling_cue_shutdown_pointless_low_why_bother": {
+    "en": "Low · why bother",
+    "it": "Giù · perché provarci"
+  },
+  "feeling_cue_shutdown_pointless_giving_up": {
+    "en": "Giving up",
+    "it": "Mi arrendo"
+  },
+  "feeling_phrase_shutdown_space": {
+    "en": "Need to disappear",
+    "it": "Bisogno di sparire"
+  },
+  "feeling_cue_shutdown_space_need_space": {
+    "en": "Quiet · need space",
+    "it": "Silenzioso · serve spazio"
+  },
+  "feeling_cue_shutdown_space_leave_me_be": {
+    "en": "Hidden · leave me be",
+    "it": "Nascosto · non cercarmi"
+  },
+  "feeling_phrase_shutdown_cant": {
+    "en": "Just can't right now",
+    "it": "Non ce la faccio ora"
+  },
+  "feeling_cue_shutdown_cant_not_now": {
+    "en": "Not now · can't",
+    "it": "Non adesso · non posso"
+  },
+  "feeling_cue_shutdown_cant_body_says_no": {
+    "en": "Body says no",
+    "it": "Il corpo dice no"
+  },
+  "feeling_state_disconnected": {
+    "en": "Disconnected",
+    "it": "Disconnesso"
+  },
+  "feeling_emo_disconnected": {
+    "en": "numb",
+    "it": "intontito"
+  },
+  "feeling_phrase_disconnected_dunno": {
+    "en": "Don't know what I feel",
+    "it": "Non so cosa provo"
+  },
+  "feeling_cue_disconnected_dunno_no_words": {
+    "en": "No words for it",
+    "it": "Non trovo le parole"
+  },
+  "feeling_cue_disconnected_dunno_unsure_blank": {
+    "en": "Unsure · blank",
+    "it": "Confuso · vuoto"
+  },
+  "feeling_phrase_disconnected_delayed": {
+    "en": "Feelings arrive late",
+    "it": "Le emozioni arrivano dopo"
+  },
+  "feeling_cue_disconnected_delayed_takes_time": {
+    "en": "Takes time to register",
+    "it": "Ci metto tempo a capire"
+  },
+  "feeling_cue_disconnected_delayed_hits_later": {
+    "en": "Hits hours later",
+    "it": "Mi colpisce più tardi"
+  },
+  "feeling_phrase_disconnected_floating": {
+    "en": "Not really here",
+    "it": "Non sono davvero qui"
+  },
+  "feeling_cue_disconnected_floating_far_watching": {
+    "en": "Far away · watching",
+    "it": "Lontano · osservo"
+  },
+  "feeling_cue_disconnected_floating_floating_away": {
+    "en": "Floating",
+    "it": "Come se fluttuassi"
+  },
+  "feeling_phrase_disconnected_body": {
+    "en": "Can't read my body",
+    "it": "Non capisco il mio corpo"
+  },
+  "feeling_cue_disconnected_body_hungry_tired": {
+    "en": "Hungry? Tired? No idea",
+    "it": "Fame? Stanchezza? Boh"
+  },
+  "feeling_cue_disconnected_body_guessing": {
+    "en": "Guessing",
+    "it": "Incerto · tiro a indovinare"
+  },
+  "feeling_phrase_disconnected_flat": {
+    "en": "Flat & muted",
+    "it": "Spento e intorpidito"
+  },
+  "feeling_cue_disconnected_flat_numb_muffled": {
+    "en": "Numb · muffled",
+    "it": "Apatico · ovattato"
+  },
+  "feeling_cue_disconnected_flat_gray_flat": {
+    "en": "Gray · flat",
+    "it": "Grigio · piatto"
+  },
+  "feeling_state_alert": {
+    "en": "On High Alert",
+    "it": "In allerta"
+  },
+  "feeling_emo_alert": {
+    "en": "anxious",
+    "it": "impaurito"
+  },
+  "feeling_phrase_alert_scan": {
+    "en": "Scanning everything",
+    "it": "Controllo ogni dettaglio"
+  },
+  "feeling_cue_alert_scan_danger_everywhere": {
+    "en": "Danger everywhere",
+    "it": "Pericolo ovunque"
+  },
+  "feeling_cue_alert_scan_reading_faces": {
+    "en": "Reading every face",
+    "it": "Leggo ogni viso"
+  },
+  "feeling_phrase_alert_predict": {
+    "en": "Need to know what's next",
+    "it": "Bisogno di sapere prima"
+  },
+  "feeling_cue_alert_predict_worst_case": {
+    "en": "Worst-case loop",
+    "it": "Scenario peggiore"
+  },
+  "feeling_cue_alert_predict_need_plan": {
+    "en": "Restless without a plan",
+    "it": "Irrequieto senza piano"
+  },
+  "feeling_phrase_alert_wired": {
+    "en": "Can't wind down",
+    "it": "Non riesco a spegnermi"
+  },
+  "feeling_cue_alert_wired_always_on": {
+    "en": "Agitated · always on",
+    "it": "Agitato · sempre acceso"
+  },
+  "feeling_cue_alert_wired_raw_nerves": {
+    "en": "Raw nerves",
+    "it": "Nervi a fior di pelle"
+  },
+  "feeling_phrase_alert_bracing": {
+    "en": "Bracing for impact",
+    "it": "In attesa di un colpo"
+  },
+  "feeling_cue_alert_bracing_guarded_watching": {
+    "en": "Guarded · watching",
+    "it": "Cauto · sto guardando"
+  },
+  "feeling_cue_alert_bracing_full_alarm": {
+    "en": "Full alarm",
+    "it": "Allarme continuo"
+  },
+  "feeling_phrase_alert_hurt": {
+    "en": "That really stung",
+    "it": "Mi ha ferito molto"
+  },
+  "feeling_cue_alert_hurt_hit_hard": {
+    "en": "Hit hard · aching",
+    "it": "Colpito · fa male"
+  },
+  "feeling_cue_alert_hurt_shaken": {
+    "en": "Shaken",
+    "it": "Sfinito dallo shock"
+  },
+  "feeling_state_scattered": {
+    "en": "Scattered",
+    "it": "Frammentato"
+  },
+  "feeling_emo_scattered": {
+    "en": "confused",
+    "it": "confuso"
+  },
+  "feeling_phrase_scattered_lost": {
+    "en": "Lost track of myself",
+    "it": "Mi sento perso"
+  },
+  "feeling_cue_scattered_lost_adrift": {
+    "en": "Adrift",
+    "it": "Alla deriva"
+  },
+  "feeling_cue_scattered_lost_where_was_i": {
+    "en": "Where was I?",
+    "it": "Dove ero rimasto?"
+  },
+  "feeling_phrase_scattered_who": {
+    "en": "Unsure who I am today",
+    "it": "Non mi riconosco oggi"
+  },
+  "feeling_cue_scattered_who_no_anchor": {
+    "en": "No anchor",
+    "it": "Senza punti fermi"
+  },
+  "feeling_cue_scattered_who_unsteady": {
+    "en": "Unsteady",
+    "it": "Instabile · incerto"
+  },
+  "feeling_phrase_scattered_jump": {
+    "en": "Jumping between tasks",
+    "it": "Salto da una cosa all'altra"
+  },
+  "feeling_cue_scattered_jump_no_thread": {
+    "en": "No thread · everywhere",
+    "it": "Senza filo conduttore"
+  },
+  "feeling_cue_scattered_jump_restless_scattered": {
+    "en": "Restless · scattered",
+    "it": "Irrequieto · sparso"
+  },
+  "feeling_phrase_scattered_start": {
+    "en": "Can't get started",
+    "it": "Non riesco a iniziare"
+  },
+  "feeling_cue_scattered_start_step_zero": {
+    "en": "Stuck at step zero",
+    "it": "Bloccato all'avvio"
+  },
+  "feeling_cue_scattered_start_what_first": {
+    "en": "What comes first?",
+    "it": "Cosa faccio prima?"
+  },
+  "feeling_phrase_scattered_tabs": {
+    "en": "Too many open tabs",
+    "it": "Troppe schede aperte"
+  },
+  "feeling_cue_scattered_tabs_crowded_head": {
+    "en": "Crowded head",
+    "it": "Testa affollata"
+  },
+  "feeling_cue_scattered_tabs_crashing": {
+    "en": "Confused · crashing",
+    "it": "Confuso · sto crollando"
+  },
+  "feeling_state_masking": {
+    "en": "Masking",
+    "it": "Masking"
+  },
+  "feeling_emo_masking": {
+    "en": "performing",
+    "it": "in recita"
+  },
+  "feeling_phrase_masking_hold": {
+    "en": "Holding it together",
+    "it": "Tengo duro a forza"
+  },
+  "feeling_cue_masking_hold_cant_drop": {
+    "en": "Can't drop the act",
+    "it": "Non posso mollare"
+  },
+  "feeling_cue_masking_hold_pushing_through": {
+    "en": "Pushing through · tired",
+    "it": "Resisto · sfinito"
+  },
+  "feeling_phrase_masking_versions": {
+    "en": "Switching versions of me",
+    "it": "Cambio versione di me"
+  },
+  "feeling_cue_masking_versions_shaping_room": {
+    "en": "Shaping to the room",
+    "it": "Mi adatto al contesto"
+  },
+  "feeling_cue_masking_versions_who_am_i": {
+    "en": "Who am I really?",
+    "it": "Chi sono davvero?"
+  },
+  "feeling_phrase_masking_hide": {
+    "en": "Hiding parts of myself",
+    "it": "Nascondo parti di me"
+  },
+  "feeling_cue_masking_hide_under_cover": {
+    "en": "Under cover",
+    "it": "Copertura attiva"
+  },
+  "feeling_cue_masking_hide_erasing_self": {
+    "en": "Erasing myself",
+    "it": "Mi cancello"
+  },
+  "feeling_phrase_masking_copy": {
+    "en": "Mirroring everyone else",
+    "it": "Copio gli altri"
+  },
+  "feeling_cue_masking_copy_blend_in": {
+    "en": "Copying to blend in",
+    "it": "A specchio"
+  },
+  "feeling_cue_masking_copy_nothing_left": {
+    "en": "Nothing left of me",
+    "it": "Mi integro a forza"
+  },
+  "feeling_phrase_masking_robot": {
+    "en": "On autopilot",
+    "it": "In modalità recita"
+  },
+  "feeling_cue_masking_robot_robot_mode": {
+    "en": "Robot mode · tired",
+    "it": "Pilota automatico"
+  },
+  "feeling_cue_masking_robot_performing_tense": {
+    "en": "Performing · tense",
+    "it": "Stanco · sull'attenti"
+  },
+  "feeling_state_frozen": {
+    "en": "Frozen",
+    "it": "Congelato"
+  },
+  "feeling_emo_frozen": {
+    "en": "stuck",
+    "it": "bloccato"
+  },
+  "feeling_phrase_frozen_stopped": {
+    "en": "Everything stopped",
+    "it": "Si è fermato tutto"
+  },
+  "feeling_cue_frozen_stopped_full_pause": {
+    "en": "Full pause",
+    "it": "Spento · arresto"
+  },
+  "feeling_cue_frozen_stopped_powered_down": {
+    "en": "Powered down",
+    "it": "In pausa forzata"
+  },
+  "feeling_phrase_frozen_body": {
+    "en": "Body won't move",
+    "it": "Il corpo non risponde"
+  },
+  "feeling_cue_frozen_body_glued_heavy": {
+    "en": "Glued · heavy",
+    "it": "Incollato · pesante"
+  },
+  "feeling_cue_frozen_body_hard_to_move": {
+    "en": "Hard to lift a finger",
+    "it": "Difficile muovermi"
+  },
+  "feeling_phrase_frozen_mute": {
+    "en": "Can't speak",
+    "it": "Non riesco a parlare"
+  },
+  "feeling_cue_frozen_mute_slow_words": {
+    "en": "Slow words",
+    "it": "Parole lente"
+  },
+  "feeling_cue_frozen_mute_non_verbal": {
+    "en": "Non-verbal right now",
+    "it": "Senza voce"
+  },
+  "feeling_phrase_frozen_choose": {
+    "en": "Can't choose",
+    "it": "Non riesco a scegliere"
+  },
+  "feeling_cue_frozen_choose_no_right_option": {
+    "en": "No option feels right",
+    "it": "Nessuna scelta convince"
+  },
+  "feeling_cue_frozen_choose_paralyzed": {
+    "en": "Paralyzed",
+    "it": "Troppo incerto"
+  },
+  "feeling_phrase_frozen_firststep": {
+    "en": "Stuck on step one",
+    "it": "Bloccato sul primo passo"
+  },
+  "feeling_cue_frozen_firststep_slow_react": {
+    "en": "Slow to react",
+    "it": "Lento a reagire"
+  },
+  "feeling_cue_frozen_firststep_cant_initiate": {
+    "en": "Can't initiate",
+    "it": "Non riesco a partire"
+  },
+  "feeling_state_fawning": {
+    "en": "Over-adapting",
+    "it": "Compiacente"
+  },
+  "feeling_emo_fawning": {
+    "en": "guilty",
+    "it": "in colpa"
+  },
+  "feeling_phrase_fawning_role": {
+    "en": "Becoming what's needed",
+    "it": "Divento ciò che serve"
+  },
+  "feeling_cue_fawning_role_lost_in_role": {
+    "en": "Lost in the role",
+    "it": "Perso nel ruolo"
+  },
+  "feeling_cue_fawning_role_bending_fit": {
+    "en": "Bending to fit",
+    "it": "Mi adatto a tutto"
+  },
+  "feeling_phrase_fawning_conflict": {
+    "en": "Avoiding any friction",
+    "it": "Evito ogni conflitto"
+  },
+  "feeling_cue_fawning_conflict_peace_any_cost": {
+    "en": "Peace at any cost",
+    "it": "Pace a ogni costo"
+  },
+  "feeling_cue_fawning_conflict_smoothing_over": {
+    "en": "Smoothing over",
+    "it": "Appiano tutto"
+  },
+  "feeling_phrase_fawning_toomuch": {
+    "en": "Giving too much",
+    "it": "Faccio troppo per gli altri"
+  },
+  "feeling_cue_fawning_toomuch_till_empty": {
+    "en": "Giving till empty",
+    "it": "Do finché mi svuoto"
+  },
+  "feeling_cue_fawning_toomuch_eager_help": {
+    "en": "Eager to help",
+    "it": "Sempre disponibile"
+  },
+  "feeling_phrase_fawning_small": {
+    "en": "Making myself small",
+    "it": "Mi rimpicciolisco"
+  },
+  "feeling_cue_fawning_small_no_needs": {
+    "en": "No needs allowed",
+    "it": "Nessun bisogno"
+  },
+  "feeling_cue_fawning_small_stay_invisible": {
+    "en": "Trying to stay invisible",
+    "it": "Cerco di essere invisibile"
+  },
+  "feeling_phrase_fawning_no": {
+    "en": "Can't say no",
+    "it": "Non riesco a dire di no"
+  },
+  "feeling_cue_fawning_no_trapped": {
+    "en": "Trapped",
+    "it": "Intrappolato"
+  },
+  "feeling_cue_fawning_no_auto_yes": {
+    "en": "Agreeing automatically",
+    "it": "Dico sì per abitudine"
+  },
+  "feeling_state_shame": {
+    "en": "Self-critical",
+    "it": "Vergogna"
+  },
+  "feeling_emo_shame": {
+    "en": "ashamed",
+    "it": "inadeguato"
+  },
+  "feeling_phrase_shame_ruined": {
+    "en": "Feel like I ruined it",
+    "it": "Sento di aver rovinato tutto"
+  },
+  "feeling_cue_shame_ruined_cant_forgive": {
+    "en": "Can't forgive myself",
+    "it": "Non mi perdono"
+  },
+  "feeling_cue_shame_ruined_trying_fix": {
+    "en": "Trying to fix it",
+    "it": "Cerco di riparare"
+  },
+  "feeling_phrase_shame_seen": {
+    "en": "Afraid to be seen",
+    "it": "Paura che se ne accorgano"
+  },
+  "feeling_cue_shame_seen_on_guard": {
+    "en": "On guard",
+    "it": "In guardia"
+  },
+  "feeling_cue_shame_seen_what_if_knew": {
+    "en": "What if they knew",
+    "it": "Se lo sapessero..."
+  },
+  "feeling_phrase_shame_normal": {
+    "en": "Feel I should cope better",
+    "it": "Dovrei reggere meglio"
+  },
+  "feeling_cue_shame_normal_blaming_brain": {
+    "en": "Blaming my brain",
+    "it": "Ce l'ho con me"
+  },
+  "feeling_cue_shame_normal_why_cant_i": {
+    "en": "Why can't I?",
+    "it": "Perché io?"
+  },
+  "feeling_phrase_shame_time": {
+    "en": "Grieving lost time",
+    "it": "Senso di tempo perso"
+  },
+  "feeling_cue_shame_time_sad_past": {
+    "en": "Sad about the past",
+    "it": "Triste per il passato"
+  },
+  "feeling_cue_shame_time_regret": {
+    "en": "Regret",
+    "it": "Rimorso"
+  },
+  "feeling_phrase_shame_toomuch": {
+    "en": "Feel like too much",
+    "it": "Sento di essere troppo"
+  },
+  "feeling_cue_shame_toomuch_broken_wrong": {
+    "en": "Broken · wrong",
+    "it": "Sbagliato · rotto"
+  },
+  "feeling_cue_shame_toomuch_embarrassed": {
+    "en": "Embarrassed",
+    "it": "Imbarazzo"
   }
 }
