@@ -72,9 +72,12 @@ Users can recognize what fits them without inventing words from scratch, stop at
   - Resource/translation keys for `name` and `emotionSubtitle`
   - Muted Warm Light and Dark `Color` pair (defined in `ui/theme/Color.kt`, never bright red)
   - 5 `FeelingPhraseSpec` children (stable `id`, translation key, and 2 `FeelingCueSpec` children with stable `id` and translation key)
+  - Optional `val isRetired: Boolean = false` flag on `FeelingStateSpec`, `FeelingPhraseSpec`, and `FeelingCueSpec` (defaults to `false` for all v1 items) so future releases can hide retired items from the picker for new entries while keeping historical entries and backups readable and valid (matching `visibleDimensions` for archived `EnergyDimension`s).
+- `FeelingStateCatalog` also supports a lightweight `aliases: Map<String, String>` (initially empty in v1) checked during parsing so any future renamed/merged storage key transparently resolves to its canonical replacement ID on read and backup restore without a Room migration.
 - `FeelingStateCatalog.parse(raw: String?): FeelingStateSelection?`:
   - Returns `null` for `null` or blank strings.
-  - Validates format (1–3 slash-separated non-empty segments) and membership in the catalog (each child must belong to its parent). Invalid inputs return `null` from `parseOrNull` and throw `IllegalArgumentException` from `parseStrict` (used by `BackupSerializer.validate`).
+  - Resolves any matching entry in `aliases` first, then validates format (1–3 slash-separated non-empty segments) and membership in the catalog (each child must belong to its parent, including retired items so historical data stays valid). Invalid inputs return `null` from `parseOrNull` and throw `IllegalArgumentException` from `parseStrict` (used by `BackupSerializer.validate`).
+- Picker visibility rule: when adding a new entry, the picker shows only non-retired states/phrases/cues; when editing an entry whose saved selection points to a retired item, that item remains visible as selected until changed or cleared.
 - **Designer call (copyright-safe original wording):** Because this repository is public, the 12 states × 5 phrases × 2 cues use original bilingual EN/IT plain-language copy inspired by the three-level state/emotion wheel structure rather than copying copyrighted third-party phrases verbatim. Because every label lives in `app/translations.json` keyed by stable IDs, copy can be refined later without touching stored data.
 
 #### The 12 Core States (wheel clockwise order from 12 o'clock)
@@ -94,7 +97,7 @@ Users can recognize what fits them without inventing words from scratch, stop at
 | 11 | `fawning` | Over-adapting / guilty | Compiacente / in colpa | `#9B8370` | `#BDA490` |
 | 12 | `shame` | Self-critical / ashamed | Vergogna / inadeguato | `#8F5E72` | `#B58296` |
 
-Each state contains 5 everyday lived phrases and 2 concrete cues per phrase (204 catalog keys total in `app/translations.json`), specified in full in **Appendix A** below. Stable IDs (`stateId`, `phraseId`, `cueId`) are frozen once shipped because they are persisted in Room and v4 JSON backups; localized display strings in `app/translations.json` can be refined at any time without a migration. The `"Not sure"` / `"Non lo so"` shortcut resolves to `disconnected/dunno` (*Disconnected → Don't know what I feel* / *Disconnesso → Non so cosa provo*).
+Each state contains 5 everyday lived phrases and 2 concrete cues per phrase (204 catalog keys total in `app/translations.json`), specified in full in **Appendix A** below. Stable IDs (`stateId`, `phraseId`, `cueId`) are persisted in Room and v4 JSON backups; localized display strings in `app/translations.json` can be refined at any time without a migration, and future renames/retirements are supported via `aliases` and `isRetired` without breaking historical entries or backups. The `"Not sure"` / `"Non lo so"` shortcut resolves to `disconnected/dunno` (*Disconnected → Don't know what I feel* / *Disconnesso → Non so cosa provo*).
 
 ---
 
