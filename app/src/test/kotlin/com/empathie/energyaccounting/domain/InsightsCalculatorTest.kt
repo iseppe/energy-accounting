@@ -3,6 +3,7 @@ package com.empathie.energyaccounting.domain
 import com.empathie.energyaccounting.domain.model.Direction
 import com.empathie.energyaccounting.domain.model.EnergyDimension
 import com.empathie.energyaccounting.domain.model.Entry
+import com.empathie.energyaccounting.domain.model.FeelingStateSelection
 import com.empathie.energyaccounting.domain.model.SystemDimensionKey
 import com.empathie.energyaccounting.domain.model.TimeSlot
 import com.empathie.energyaccounting.domain.service.InsightsCalculator
@@ -130,6 +131,87 @@ class InsightsCalculatorTest {
         assertEquals(20, insights.chartPoints[1].gain)
         assertEquals(0, insights.chartPoints[1].spend)
         assertEquals(20, insights.chartPoints[1].netBalance)
+    }
+
+    @Test
+    fun `feeling state summaries aggregate tagged entries by top-level state`() {
+        val day = LocalDate.of(2026, 11, 5)
+        val entries = listOf(
+            Entry(
+                1L, day, TimeSlot.EARLY_MORNING, "Overloaded depth 3", null,
+                Direction.SPEND, 30, sensory, 1L,
+                feelingState = FeelingStateSelection("overloaded", "fullhead", "foggy_slow"),
+            ),
+            Entry(
+                2L, day, TimeSlot.AFTERNOON, "Overloaded depth 1", null,
+                Direction.SPEND, 20, cognitive, 2L,
+                feelingState = FeelingStateSelection("overloaded"),
+            ),
+            Entry(
+                3L, day, TimeSlot.EVENING, "Regulated", null,
+                Direction.GAIN, 15, physical, 3L,
+                feelingState = FeelingStateSelection("regulated", "steady"),
+            ),
+            Entry(
+                4L, day, TimeSlot.LATE_MORNING, "Untagged spend", null,
+                Direction.SPEND, 10, social, 4L,
+            ),
+            Entry(
+                5L, day, TimeSlot.LATE_MORNING, "Untagged gain", null,
+                Direction.GAIN, 5, emotional, 5L,
+            ),
+        )
+
+        val insights = InsightsCalculator.calculate(day, day, entries, dimensions)
+
+        assertEquals(5, insights.totalEntriesCount)
+        assertEquals(3, insights.taggedFeelingStateCount)
+        assertEquals(listOf("overloaded", "regulated"), insights.byFeelingState.map { it.stateId })
+        val overloaded = insights.byFeelingState[0]
+        assertEquals(2, overloaded.entryCount)
+        assertEquals(67, overloaded.sharePercent)
+        assertEquals(50, overloaded.totalSpend)
+        assertEquals(0, overloaded.totalGain)
+        val regulated = insights.byFeelingState[1]
+        assertEquals(1, regulated.entryCount)
+        assertEquals(33, regulated.sharePercent)
+        assertEquals(0, regulated.totalSpend)
+        assertEquals(15, regulated.totalGain)
+    }
+
+    @Test
+    fun `feeling state ties break by canonical catalog order`() {
+        val day = LocalDate.of(2026, 11, 5)
+        val entries = listOf(
+            Entry(
+                1L, day, TimeSlot.EARLY_MORNING, "Overloaded", null,
+                Direction.SPEND, 10, cognitive, 1L,
+                feelingState = FeelingStateSelection("overloaded"),
+            ),
+            Entry(
+                2L, day, TimeSlot.EARLY_MORNING, "Regulated", null,
+                Direction.GAIN, 10, physical, 2L,
+                feelingState = FeelingStateSelection("regulated"),
+            ),
+        )
+
+        val insights = InsightsCalculator.calculate(day, day, entries, dimensions)
+
+        assertEquals(listOf("regulated", "overloaded"), insights.byFeelingState.map { it.stateId })
+    }
+
+    @Test
+    fun `period with no feeling states has empty byFeelingState`() {
+        val day = LocalDate.of(2026, 11, 5)
+        val entries = listOf(
+            Entry(1L, day, TimeSlot.EARLY_MORNING, "Plain", null, Direction.SPEND, 10, cognitive, 1L),
+        )
+
+        val insights = InsightsCalculator.calculate(day, day, entries, dimensions)
+
+        assertEquals(1, insights.totalEntriesCount)
+        assertEquals(0, insights.taggedFeelingStateCount)
+        assertTrue(insights.byFeelingState.isEmpty())
     }
 
     @Test

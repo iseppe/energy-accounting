@@ -12,9 +12,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ChevronLeft
@@ -40,11 +42,15 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.empathie.energyaccounting.R
 import com.empathie.energyaccounting.domain.model.DimensionImpactSummary
+import com.empathie.energyaccounting.domain.model.FeelingStateSummary
 import com.empathie.energyaccounting.domain.model.PeriodInsights
 import com.empathie.energyaccounting.domain.model.TimeSlotImpactSummary
 import com.empathie.energyaccounting.domain.service.EnergyFormatter
 import com.empathie.energyaccounting.ui.common.DateField
 import com.empathie.energyaccounting.ui.common.LocalAppHaptics
+import com.empathie.energyaccounting.ui.common.feelingStateColor
+import com.empathie.energyaccounting.ui.common.feelingStateName
+import com.empathie.energyaccounting.ui.common.formatFeelingStateCompact
 import com.empathie.energyaccounting.ui.daily.dimensionLabel
 import com.empathie.energyaccounting.ui.daily.timeSlotLabel
 import com.empathie.energyaccounting.ui.theme.LocalEmpathieColors
@@ -198,13 +204,17 @@ fun InsightsScreen(viewModel: InsightsViewModel) {
                         val context = LocalContext.current
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             currentEntries.forEach { entry ->
+                                val feelingStateSuffix = entry.feelingState?.let {
+                                    " · ${formatFeelingStateCompact(context, it)}"
+                                }.orEmpty()
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Column(Modifier.weight(1f)) {
                                         Text(entry.activity, style = MaterialTheme.typography.bodyMedium)
                                         Text(
                                             text = "${EnergyFormatter.formatDate(entry.date)} · " +
                                                 timeSlotLabel(context, entry.timeSlot) + " · " +
-                                                dimensionLabel(context, entry.dimension),
+                                                dimensionLabel(context, entry.dimension) +
+                                                feelingStateSuffix,
                                             style = MaterialTheme.typography.labelSmall,
                                             color = colors.onSurfaceMuted,
                                         )
@@ -237,6 +247,26 @@ fun InsightsScreen(viewModel: InsightsViewModel) {
                 val showAverage = insights.startDate != insights.endDate
                 insights.byTimeSlot.forEach { summary ->
                     TimeSlotRow(summary, showAverage = showAverage)
+                }
+            }
+        }
+
+        if (hasCurrentInsights && insights.byFeelingState.isNotEmpty()) {
+            item {
+                SectionCard(title = stringResource(R.string.insights_frequent_states)) {
+                    val colors = LocalEmpathieColors.current
+                    Text(
+                        text = stringResource(
+                            R.string.insights_states_tagged_subtitle,
+                            insights.taggedFeelingStateCount,
+                            insights.totalEntriesCount,
+                        ),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = colors.onSurfaceMuted,
+                    )
+                    insights.byFeelingState.forEach { summary ->
+                        FeelingStateRow(summary)
+                    }
                 }
             }
         }
@@ -454,6 +484,54 @@ private fun DimensionBar(
                     .fillMaxHeight()
                     .clip(RoundedCornerShape(4.dp))
                     .background(color),
+            )
+        }
+    }
+}
+
+@Composable
+private fun FeelingStateRow(summary: FeelingStateSummary) {
+    val context = LocalContext.current
+    val colors = LocalEmpathieColors.current
+    val stateColor = feelingStateColor(colors, summary.stateId)
+    val track = colors.surfaceSunken
+
+    Column(
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                modifier = Modifier
+                    .size(8.dp)
+                    .clip(CircleShape)
+                    .background(stateColor),
+            )
+            Spacer(Modifier.width(6.dp))
+            Text(
+                text = feelingStateName(context, summary.stateId),
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.weight(1f),
+            )
+            Text(
+                text = "${summary.entryCount} · ${summary.sharePercent}%",
+                style = MaterialTheme.typography.labelSmall,
+                color = colors.onSurfaceMuted,
+            )
+        }
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(8.dp)
+                .clip(RoundedCornerShape(4.dp))
+                .background(track),
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth((summary.sharePercent.coerceIn(0, 100)) / 100f)
+                    .fillMaxHeight()
+                    .clip(RoundedCornerShape(4.dp))
+                    .background(stateColor),
             )
         }
     }

@@ -111,6 +111,16 @@ class PractitionerPdfGenerator {
             )
         }
 
+        if (insights.byFeelingState.isNotEmpty()) {
+            report.section(labels.frequentStates)
+            insights.byFeelingState.forEach {
+                report.bullet(
+                    "${labels.resolveFeelingStateName(it.stateId)}: " +
+                        "${it.entryCount} (${it.sharePercent}%)"
+                )
+            }
+        }
+
         report.write(outputStream)
     }
 }

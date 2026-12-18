@@ -842,6 +842,49 @@ class ExportAndBackupTest {
     }
 
     @Test
+    fun `PDF includes Frequent states summary only when feeling states are logged`() {
+        val date = LocalDate.of(2026, 11, 12)
+        val physical = EnergyDimension(1L, "Physical", SystemDimensionKey.PHYSICAL, 0)
+        val overloaded = Entry(
+            date = date, timeSlot = TimeSlot.LATE_MORNING, activity = "Tagged 1", situationalNote = null,
+            direction = Direction.SPEND, energyValue = 10, dimension = physical,
+            createdAtEpochMillis = 100L, positionInSlot = 0L,
+            feelingState = FeelingStateSelection("overloaded", "fullhead"),
+        )
+        val regulated = Entry(
+            date = date, timeSlot = TimeSlot.LATE_MORNING, activity = "Tagged 2", situationalNote = null,
+            direction = Direction.GAIN, energyValue = 20, dimension = physical,
+            createdAtEpochMillis = 200L, positionInSlot = 1L,
+            feelingState = FeelingStateSelection("regulated"),
+        )
+        val entries = listOf(overloaded, regulated)
+        val insights = InsightsCalculator.calculate(date, date, entries, listOf(physical))
+        val labels = PdfLabels.english.copy(frequentStates = "Marker-Frequent-States")
+        val out = ByteArrayOutputStream()
+        PractitionerPdfGenerator().generateReport(
+            out, date, date, listOf(DailyAccount.fromEntries(date, entries)), insights, labels,
+        )
+        val pdf = String(out.toByteArray(), Charsets.ISO_8859_1)
+
+        assertTrue(pdf.contains("Marker-Frequent-States"))
+        assertTrue(pdf.contains("Overloaded: 1 \\(50%\\)"))
+        assertTrue(pdf.contains("Regulated: 1 \\(50%\\)"))
+
+        val plainEntry = Entry(
+            date = date, timeSlot = TimeSlot.LATE_MORNING, activity = "Plain", situationalNote = null,
+            direction = Direction.SPEND, energyValue = 10, dimension = physical,
+            createdAtEpochMillis = 300L, positionInSlot = 0L,
+        )
+        val plainInsights = InsightsCalculator.calculate(date, date, listOf(plainEntry), listOf(physical))
+        val plainOut = ByteArrayOutputStream()
+        PractitionerPdfGenerator().generateReport(
+            plainOut, date, date, listOf(DailyAccount.fromEntries(date, listOf(plainEntry))),
+            plainInsights, labels,
+        )
+        assertFalse(String(plainOut.toByteArray(), Charsets.ISO_8859_1).contains("Marker-Frequent-States"))
+    }
+
+    @Test
     fun `DebugLogExporter includes device, build and database metadata`() = runTest {
         val report = DebugLogExporter(db1).buildLogReport(
             buildId = "v0.2.0-abc1234-20261113-0100",
