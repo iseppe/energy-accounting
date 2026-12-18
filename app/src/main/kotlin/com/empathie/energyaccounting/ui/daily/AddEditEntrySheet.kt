@@ -7,15 +7,21 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
@@ -23,18 +29,23 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -51,6 +62,8 @@ import com.empathie.energyaccounting.ui.common.EnergyDirectionAndValueSelector
 import com.empathie.energyaccounting.ui.common.LocalAppHaptics
 import com.empathie.energyaccounting.ui.common.SelectablePill
 import com.empathie.energyaccounting.ui.theme.LocalEmpathieColors
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -58,6 +71,7 @@ internal fun AddEditEntrySheet(
     draft: EntryDraftState,
     templates: List<ActivityTemplate>,
     dimensions: List<EnergyDimension>,
+    hasUnsavedChanges: () -> Boolean,
     onDismiss: () -> Unit,
     onActivityChange: (String) -> Unit,
     onSituationalNoteChange: (String) -> Unit,
@@ -74,10 +88,40 @@ internal fun AddEditEntrySheet(
     val colors = LocalEmpathieColors.current
     val context = LocalContext.current
     val haptics = LocalAppHaptics.current
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val currentOnDismiss by rememberUpdatedState(onDismiss)
+    val currentHasUnsavedChanges by rememberUpdatedState(hasUnsavedChanges)
+    var pendingDismiss by remember { mutableStateOf(false) }
+    val sheetState = rememberModalBottomSheetState(
+        skipPartiallyExpanded = true,
+        confirmValueChange = { value ->
+            if (value == SheetValue.Hidden && currentHasUnsavedChanges()) {
+                pendingDismiss = true
+                false
+            } else {
+                true
+            }
+        },
+    )
+    LaunchedEffect(pendingDismiss) {
+        if (!pendingDismiss) return@LaunchedEffect
+        // Let a rejected swipe spring back to full height before showing the prompt,
+        // so the dialog never appears over a half-dragged sheet.
+        snapshotFlow { runCatching { sheetState.requireOffset() }.getOrNull() }
+            .filterNotNull()
+            .first { it <= 0.5f }
+        pendingDismiss = false
+        currentOnDismiss()
+    }
     val slotLabel = timeSlotLabel(context, draft.timeSlot)
 
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        modifier = Modifier.fillMaxHeight(),
+        contentWindowInsets = {
+            WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical)
+        },
+    ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -86,15 +130,27 @@ internal fun AddEditEntrySheet(
                 .padding(bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            Text(
-                text = stringResource(
-                    if (draft.editingEntryId == null) R.string.add_entry_for_slot
-                    else R.string.edit_entry_for_slot,
-                    slotLabel,
-                ),
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.SemiBold,
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = stringResource(
+                        if (draft.editingEntryId == null) R.string.add_entry_for_slot
+                        else R.string.edit_entry_for_slot,
+                        slotLabel,
+                    ),
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.weight(1f),
+                )
+                IconButton(onClick = {
+                    haptics.tick()
+                    onDismiss()
+                }) {
+                    Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.close))
+                }
+            }
 
             QuickTemplates(
                 templates = templates,

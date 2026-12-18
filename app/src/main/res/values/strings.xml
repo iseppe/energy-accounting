@@ -60,6 +60,10 @@
     <string name="update_default_template">Update default template for \"%1$s\"</string>
     <string name="save">Save</string>
     <string name="cancel">Cancel</string>
+    <string name="discard_changes_title">Discard changes?</string>
+    <string name="discard_changes_body">Your unsaved changes will be lost.</string>
+    <string name="discard_changes">Discard</string>
+    <string name="keep_editing">Keep editing</string>
     <string name="delete">Delete</string>
     <string name="edit">Edit</string>
     <string name="entry_deleted">Entry deleted</string>

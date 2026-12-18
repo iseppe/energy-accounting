@@ -68,6 +68,9 @@ class DailyAccountViewModel(
     private val _draftState = MutableStateFlow<EntryDraftState?>(null)
     val draftState: StateFlow<EntryDraftState?> = _draftState.asStateFlow()
 
+    private val _pendingDiscardConfirmation = MutableStateFlow(false)
+    val pendingDiscardConfirmation: StateFlow<Boolean> = _pendingDiscardConfirmation.asStateFlow()
+
     private val _isSaving = MutableStateFlow(false)
     val isSaving: StateFlow<Boolean> = _isSaving.asStateFlow()
 
@@ -101,6 +104,10 @@ class DailyAccountViewModel(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
 
     private var editingEntry: Entry? = null
+    private var initialDraft: EntryDraftState? = null
+
+    val draftHasUnsavedChanges: Boolean
+        get() = _draftState.value?.let { it != initialDraft } ?: false
 
     init {
         // Developer Mode's fake clock must move the whole app, not only alarm evaluation.
@@ -166,7 +173,7 @@ class DailyAccountViewModel(
     fun openNewEntrySheet(preferredSlot: TimeSlot? = null) {
         editingEntry = null
         _isCalendarOpen.value = false
-        _draftState.value = EntryDraftState(timeSlot = resolveTimeSlot(preferredSlot))
+        openDraft(EntryDraftState(timeSlot = resolveTimeSlot(preferredSlot)))
     }
 
     fun openEditEntrySheet(entry: Entry) {
@@ -174,21 +181,54 @@ class DailyAccountViewModel(
         _isCalendarOpen.value = false
         val normalizedName = entry.activity.trim().lowercase(Locale.ROOT)
         val template = templates.value.firstOrNull { it.normalizedName == normalizedName }
-        _draftState.value = EntryDraftState(
-            editingEntryId = entry.id,
-            timeSlot = entry.timeSlot,
-            activity = entry.activity,
-            situationalNote = entry.situationalNote.orEmpty(),
-            direction = entry.direction,
-            energyValue = entry.energyValue,
-            selectedDimensionId = entry.dimension.id,
-            matchedTemplate = template,
+        openDraft(
+            EntryDraftState(
+                editingEntryId = entry.id,
+                timeSlot = entry.timeSlot,
+                activity = entry.activity,
+                situationalNote = entry.situationalNote.orEmpty(),
+                direction = entry.direction,
+                energyValue = entry.energyValue,
+                selectedDimensionId = entry.dimension.id,
+                matchedTemplate = template,
+            )
         )
     }
 
-    fun dismissDraft() {
+    /**
+     * Handles every dismissal path (swipe, scrim tap, back, close button). A clean
+     * draft closes straight away; a changed one stays open behind a discard prompt so
+     * an accidental gesture never erases typed content.
+     */
+    fun requestDismissDraft() {
+        if (_isSaving.value) return
+        val current = _draftState.value ?: return
+        if (current == initialDraft) {
+            clearDraft()
+        } else {
+            _pendingDiscardConfirmation.value = true
+        }
+    }
+
+    fun cancelDiscardDraft() {
+        _pendingDiscardConfirmation.value = false
+    }
+
+    fun confirmDiscardDraft() {
+        clearDraft()
+    }
+
+    private fun openDraft(draft: EntryDraftState) {
+        _pendingDiscardConfirmation.value = false
+        initialDraft = draft
+        _draftState.value = draft
+    }
+
+    private fun clearDraft() {
         editingEntry = null
+        initialDraft = null
         _draftState.value = null
+        _pendingDiscardConfirmation.value = false
     }
 
     fun applyTemplate(template: ActivityTemplate) {
@@ -271,8 +311,7 @@ class DailyAccountViewModel(
             )
 
             repo.saveEntry(entry, updateTemplateDefaults = draft.updateTemplateDefaults)
-            editingEntry = null
-            _draftState.value = null
+            clearDraft()
         } finally {
             _isSaving.value = false
             saveMutex.unlock()
@@ -281,8 +320,7 @@ class DailyAccountViewModel(
 
     suspend fun deleteEntry(entryId: Long) {
         repo.deleteEntry(entryId)
-        editingEntry = null
-        _draftState.value = null
+        clearDraft()
     }
 
     suspend fun moveEntry(entryId: Long, targetSlot: TimeSlot, targetIndex: Int): Boolean =

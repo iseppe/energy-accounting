@@ -60,6 +60,10 @@
     <string name="update_default_template">Aggiorna il modello predefinito per \"%1$s\"</string>
     <string name="save">Salva</string>
     <string name="cancel">Annulla</string>
+    <string name="discard_changes_title">Scartare le modifiche?</string>
+    <string name="discard_changes_body">Le modifiche non salvate andranno perse.</string>
+    <string name="discard_changes">Scarta</string>
+    <string name="keep_editing">Continua a modificare</string>
     <string name="delete">Elimina</string>
     <string name="edit">Modifica</string>
     <string name="entry_deleted">Voce eliminata</string>

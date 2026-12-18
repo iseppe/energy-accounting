@@ -239,6 +239,22 @@
     "en": "Cancel",
     "it": "Annulla"
   },
+  "discard_changes_title": {
+    "en": "Discard changes?",
+    "it": "Scartare le modifiche?"
+  },
+  "discard_changes_body": {
+    "en": "Your unsaved changes will be lost.",
+    "it": "Le modifiche non salvate andranno perse."
+  },
+  "discard_changes": {
+    "en": "Discard",
+    "it": "Scarta"
+  },
+  "keep_editing": {
+    "en": "Keep editing",
+    "it": "Continua a modificare"
+  },
   "delete": {
     "en": "Delete",
     "it": "Elimina"

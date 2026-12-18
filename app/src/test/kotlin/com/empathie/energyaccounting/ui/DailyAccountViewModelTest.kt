@@ -238,6 +238,86 @@ class DailyAccountViewModelTest {
     }
 
     @Test
+    fun `requestDismissDraft closes a clean new draft immediately`() {
+        val vm = DailyAccountViewModel(repo, fixedClock)
+        vm.openNewEntrySheet(preferredSlot = TimeSlot.AFTERNOON)
+
+        assertFalse(vm.draftHasUnsavedChanges)
+        vm.requestDismissDraft()
+
+        assertNull(vm.draftState.value)
+        assertFalse(vm.pendingDiscardConfirmation.value)
+    }
+
+    @Test
+    fun `requestDismissDraft keeps a dirty new draft until discard is confirmed`() {
+        val vm = DailyAccountViewModel(repo, fixedClock)
+        vm.openNewEntrySheet(preferredSlot = TimeSlot.AFTERNOON)
+        vm.onActivityChange("Quiet walk")
+
+        assertTrue(vm.draftHasUnsavedChanges)
+        vm.requestDismissDraft()
+
+        assertNotNull(vm.draftState.value)
+        assertTrue(vm.pendingDiscardConfirmation.value)
+        assertTrue(vm.draftHasUnsavedChanges)
+
+        vm.cancelDiscardDraft()
+
+        assertFalse(vm.pendingDiscardConfirmation.value)
+        assertEquals("Quiet walk", vm.draftState.value!!.activity)
+
+        vm.requestDismissDraft()
+        vm.confirmDiscardDraft()
+
+        assertNull(vm.draftState.value)
+        assertFalse(vm.pendingDiscardConfirmation.value)
+    }
+
+    @Test
+    fun `editing an entry is only dirty while fields differ from the original`() = runTest {
+        val date = LocalDate.of(2026, 11, 12)
+        val dimension = repo.observeActiveDimensions().first().first()
+        repo.saveEntry(
+            Entry(
+                date = date,
+                timeSlot = TimeSlot.AFTERNOON,
+                activity = "Deep work",
+                situationalNote = "Quiet room",
+                direction = Direction.SPEND,
+                energyValue = 60,
+                dimension = dimension,
+                createdAtEpochMillis = 1000L,
+            )
+        )
+        val vm = DailyAccountViewModel(repo, fixedClock)
+        vm.selectDate(date)
+        val entry = repo.observeDailyAccount(date).first()
+            .slots.getValue(TimeSlot.AFTERNOON).entries.first()
+        vm.openEditEntrySheet(entry)
+
+        assertFalse(vm.draftHasUnsavedChanges)
+
+        vm.onSituationalNoteChange("Changed")
+        assertTrue(vm.draftHasUnsavedChanges)
+        vm.onSituationalNoteChange("Quiet room")
+        assertFalse(vm.draftHasUnsavedChanges)
+
+        vm.onEnergyValueChange(55)
+        vm.requestDismissDraft()
+
+        assertNotNull(vm.draftState.value)
+        assertTrue(vm.pendingDiscardConfirmation.value)
+
+        vm.confirmDiscardDraft()
+
+        assertNull(vm.draftState.value)
+        val unchanged = repo.observeDailyAccount(date).first()
+            .slots.getValue(TimeSlot.AFTERNOON).entries.first()
+        assertEquals(60, unchanged.energyValue)
+    }
+
+    @Test
     fun `fake clock moves the selected day and today`() = runTest {
         val adjustable = AdjustableClock(
             Clock.fixed(Instant.parse("2026-11-13T08:00:00Z"), ZoneId.of("UTC"))

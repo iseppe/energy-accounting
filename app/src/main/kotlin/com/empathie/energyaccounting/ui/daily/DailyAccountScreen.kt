@@ -94,6 +94,7 @@ fun DailyAccountScreen(viewModel: DailyAccountViewModel) {
     val account by viewModel.account.collectAsStateWithLifecycle()
     val selectedDate by viewModel.selectedDate.collectAsStateWithLifecycle()
     val draft by viewModel.draftState.collectAsStateWithLifecycle()
+    val pendingDiscardConfirmation by viewModel.pendingDiscardConfirmation.collectAsStateWithLifecycle()
     val isSaving by viewModel.isSaving.collectAsStateWithLifecycle()
     val isCalendarOpen by viewModel.isCalendarOpen.collectAsStateWithLifecycle()
     val pendingFutureSlot by viewModel.pendingFutureSlotWarning.collectAsStateWithLifecycle()
@@ -235,7 +236,8 @@ fun DailyAccountScreen(viewModel: DailyAccountViewModel) {
             draft = draftState,
             templates = templates,
             dimensions = dimensions,
-            onDismiss = viewModel::dismissDraft,
+            hasUnsavedChanges = { viewModel.draftHasUnsavedChanges },
+            onDismiss = viewModel::requestDismissDraft,
             onActivityChange = viewModel::onActivityChange,
             onSituationalNoteChange = viewModel::onSituationalNoteChange,
             onTimeSlotChange = viewModel::onTimeSlotChange,
@@ -248,6 +250,24 @@ fun DailyAccountScreen(viewModel: DailyAccountViewModel) {
             isSaving = isSaving,
             onDelete = draftState.editingEntryId?.let { entryId ->
                 { pendingDeleteId = entryId }
+            },
+        )
+    }
+
+    if (pendingDiscardConfirmation) {
+        AlertDialog(
+            onDismissRequest = viewModel::cancelDiscardDraft,
+            title = { Text(stringResource(R.string.discard_changes_title)) },
+            text = { Text(stringResource(R.string.discard_changes_body)) },
+            confirmButton = {
+                TextButton(onClick = viewModel::confirmDiscardDraft) {
+                    Text(stringResource(R.string.discard_changes))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = viewModel::cancelDiscardDraft) {
+                    Text(stringResource(R.string.keep_editing))
+                }
             },
         )
     }
