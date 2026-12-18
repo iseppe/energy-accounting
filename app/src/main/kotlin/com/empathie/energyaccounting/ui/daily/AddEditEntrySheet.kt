@@ -1,5 +1,6 @@
 package com.empathie.energyaccounting.ui.daily
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -32,6 +33,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.ModalBottomSheetProperties
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Surface
@@ -117,11 +119,16 @@ internal fun AddEditEntrySheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
+        properties = ModalBottomSheetProperties(shouldDismissOnBackPress = false),
         modifier = Modifier.fillMaxHeight(),
         contentWindowInsets = {
             WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical)
         },
     ) {
+        // Material's built-in back callback hides the sheet directly and bypasses the
+        // confirmValueChange veto, leaving it off-screen with the draft still open.
+        // Handle back on the sheet's own dispatcher so it uses the same guarded path.
+        BackHandler { onDismiss() }
         Column(
             modifier = Modifier
                 .fillMaxWidth()
