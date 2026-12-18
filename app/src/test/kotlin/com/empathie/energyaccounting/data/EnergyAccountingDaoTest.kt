@@ -74,6 +74,110 @@ class EnergyAccountingDaoTest {
     }
 
     @Test
+    fun `MIGRATION_3_4 preserves existing v3 entries with null feelingState and accepts new feelingState values`() = runTest {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val dbName = "migration-v3-test-${System.currentTimeMillis()}.db"
+        context.deleteDatabase(dbName)
+        val helper = FrameworkSQLiteOpenHelperFactory().create(
+            SupportSQLiteOpenHelper.Configuration.builder(context)
+                .name(dbName)
+                .callback(object : SupportSQLiteOpenHelper.Callback(3) {
+                    override fun onCreate(db: SupportSQLiteDatabase) {
+                        db.execSQL(
+                            "CREATE TABLE `energy_dimensions` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                                "`name` TEXT NOT NULL, `systemKey` TEXT, `colorIndex` INTEGER NOT NULL, " +
+                                "`isArchived` INTEGER NOT NULL)"
+                        )
+                        db.execSQL(
+                            "CREATE UNIQUE INDEX `index_energy_dimensions_systemKey` " +
+                                "ON `energy_dimensions` (`systemKey`)"
+                        )
+                        db.execSQL(
+                            "CREATE TABLE `entries` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                                "`dateIso` TEXT NOT NULL, `timeSlot` TEXT NOT NULL, `activity` TEXT NOT NULL, " +
+                                "`situationalNote` TEXT, `direction` TEXT NOT NULL, `energyValue` INTEGER NOT NULL, " +
+                                "`dimensionId` INTEGER NOT NULL, `createdAtEpochMillis` INTEGER NOT NULL, " +
+                                "`positionInSlot` INTEGER NOT NULL DEFAULT 0, " +
+                                "FOREIGN KEY(`dimensionId`) REFERENCES `energy_dimensions`(`id`) " +
+                                "ON UPDATE NO ACTION ON DELETE RESTRICT)"
+                        )
+                        db.execSQL("CREATE INDEX `index_entries_dateIso` ON `entries` (`dateIso`)")
+                        db.execSQL("CREATE INDEX `index_entries_dimensionId` ON `entries` (`dimensionId`)")
+                        db.execSQL(
+                            "CREATE INDEX `index_entries_dateIso_timeSlot` " +
+                                "ON `entries` (`dateIso`, `timeSlot`)"
+                        )
+                        db.execSQL(
+                            "CREATE TABLE `activity_templates` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                                "`normalizedName` TEXT NOT NULL, `displayName` TEXT NOT NULL, " +
+                                "`defaultDirection` TEXT NOT NULL, `defaultEnergyValue` INTEGER NOT NULL, " +
+                                "`defaultDimensionId` INTEGER NOT NULL, `isPinned` INTEGER NOT NULL, " +
+                                "`usageCount` INTEGER NOT NULL, `lastUsedEpochMillis` INTEGER NOT NULL)"
+                        )
+                        db.execSQL(
+                            "CREATE UNIQUE INDEX `index_activity_templates_normalizedName` " +
+                                "ON `activity_templates` (`normalizedName`)"
+                        )
+                        db.execSQL(
+                            "CREATE TABLE `reminder_schedules` (`timeSlot` TEXT NOT NULL, " +
+                                "`hour` INTEGER NOT NULL, `minute` INTEGER NOT NULL, `isEnabled` INTEGER NOT NULL, " +
+                                "PRIMARY KEY(`timeSlot`))"
+                        )
+                        db.execSQL(
+                            "INSERT INTO `energy_dimensions` VALUES (1, 'Sensory', 'SENSORY', 2, 0)"
+                        )
+                        db.execSQL(
+                            "INSERT INTO `entries` (`id`, `dateIso`, `timeSlot`, `activity`, " +
+                                "`situationalNote`, `direction`, `energyValue`, `dimensionId`, " +
+                                "`createdAtEpochMillis`, `positionInSlot`) VALUES " +
+                                "(10, '2026-12-01', 'LATE_MORNING', 'Old v3 entry', NULL, 'SPEND', 30, 1, 100, 0)"
+                        )
+                    }
+                    override fun onUpgrade(db: SupportSQLiteDatabase, oldVersion: Int, newVersion: Int) = Unit
+                }).build()
+        )
+        helper.writableDatabase
+        helper.close()
+
+        val upgraded = Room.databaseBuilder(
+            context,
+            EnergyAccountingDatabase::class.java,
+            dbName,
+        )
+            .addMigrations(EnergyAccountingDatabase.MIGRATION_3_4)
+            .allowMainThreadQueries()
+            .build()
+        try {
+            val existing = upgraded.dao().observeEntriesForDate("2026-12-01").first()
+            assertEquals(1, existing.size)
+            assertEquals(10L, existing.single().entry.id)
+            assertEquals("Old v3 entry", existing.single().entry.activity)
+            assertNull(existing.single().entry.feelingState)
+
+            val newId = upgraded.dao().insertEntry(
+                EntryEntity(
+                    dateIso = "2026-12-02",
+                    timeSlot = TimeSlot.AFTERNOON.name,
+                    activity = "New v4 entry",
+                    situationalNote = null,
+                    direction = Direction.GAIN.name,
+                    energyValue = 40,
+                    dimensionId = 1L,
+                    createdAtEpochMillis = 200L,
+                    positionInSlot = 0L,
+                    feelingState = "overloaded/fullhead/foggy_slow",
+                )
+            )
+            val inserted = upgraded.dao().observeEntriesForDate("2026-12-02").first().single()
+            assertEquals(newId, inserted.entry.id)
+            assertEquals("overloaded/fullhead/foggy_slow", inserted.entry.feelingState)
+        } finally {
+            upgraded.close()
+            context.deleteDatabase(dbName)
+        }
+    }
+
+    @Test
     fun `MIGRATION_1_2 preserves v1 entries and templates and drops secondary refs`() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val dbName = "migration-test-${System.currentTimeMillis()}.db"

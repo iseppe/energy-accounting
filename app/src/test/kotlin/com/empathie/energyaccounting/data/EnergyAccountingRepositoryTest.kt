@@ -3,10 +3,12 @@ package com.empathie.energyaccounting.data
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.empathie.energyaccounting.data.local.EnergyAccountingDatabase
+import com.empathie.energyaccounting.data.local.entity.EntryEntity
 import com.empathie.energyaccounting.data.repository.EnergyAccountingRepository
 import com.empathie.energyaccounting.domain.model.ActivityTemplate
 import com.empathie.energyaccounting.domain.model.Direction
 import com.empathie.energyaccounting.domain.model.Entry
+import com.empathie.energyaccounting.domain.model.FeelingStateSelection
 import com.empathie.energyaccounting.domain.model.TimeSlot
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -289,6 +291,113 @@ class EnergyAccountingRepositoryTest {
 
         val focusCount = repo.observeAllDimensions().first().count { it.name.equals("Focus", ignoreCase = true) }
         assertEquals(1, focusCount)
+    }
+
+    @Test
+    fun `saveEntry persists and updates feelingState at depth 1, 2, 3, and null without changing templates`() = runTest {
+        val date = LocalDate.of(2026, 12, 1)
+        val dimension = repo.observeActiveDimensions().first().first()
+        val depth1 = FeelingStateSelection("overloaded")
+        val depth2 = FeelingStateSelection("overloaded", "fullhead")
+        val depth3 = FeelingStateSelection("overloaded", "fullhead", "foggy_slow")
+
+        val id = repo.saveEntry(
+            Entry(
+                date = date,
+                timeSlot = TimeSlot.LATE_MORNING,
+                activity = "Noisy cafe",
+                situationalNote = null,
+                direction = Direction.SPEND,
+                energyValue = 40,
+                dimension = dimension,
+                createdAtEpochMillis = 100L,
+                feelingState = depth1,
+            )
+        )
+        suspend fun currentEntry(): Entry =
+            repo.observeDailyAccount(date).first().ledgerFor(TimeSlot.LATE_MORNING)
+                .entries.single { it.id == id }
+
+        assertEquals(depth1, currentEntry().feelingState)
+        assertEquals("overloaded", db.dao().getEntry(id)?.feelingState)
+        val baselineTemplates = repo.observeTemplates().first()
+        assertEquals(1, baselineTemplates.size)
+
+        repo.saveEntry(currentEntry().copy(feelingState = depth2), updateTemplateDefaults = true)
+        assertEquals(depth2, currentEntry().feelingState)
+        assertEquals("overloaded/fullhead", db.dao().getEntry(id)?.feelingState)
+        assertEquals(baselineTemplates, repo.observeTemplates().first())
+
+        repo.saveEntry(currentEntry().copy(feelingState = depth3))
+        assertEquals(depth3, currentEntry().feelingState)
+        assertEquals("overloaded/fullhead/foggy_slow", db.dao().getEntry(id)?.feelingState)
+        assertEquals(baselineTemplates, repo.observeTemplates().first())
+
+        repo.saveEntry(currentEntry().copy(feelingState = null))
+        assertNull(currentEntry().feelingState)
+        assertNull(db.dao().getEntry(id)?.feelingState)
+        assertEquals(baselineTemplates, repo.observeTemplates().first())
+
+        val templateColumns = db.openHelper.readableDatabase.query("PRAGMA table_info(activity_templates)")
+            .use { cursor ->
+                buildList {
+                    while (cursor.moveToNext()) add(cursor.getString(1))
+                }
+            }
+        assertFalse("ActivityTemplate must not store feelingState", "feelingState" in templateColumns)
+    }
+
+    @Test
+    fun `moveEntry across Time Slots preserves feelingState untouched`() = runTest {
+        val date = LocalDate.of(2026, 12, 1)
+        val dimension = repo.observeActiveDimensions().first().first()
+        val selection = FeelingStateSelection("scattered", "lost", "where_was_i")
+        val id = repo.saveEntry(
+            Entry(
+                date = date,
+                timeSlot = TimeSlot.LATE_MORNING,
+                activity = "Lost keys",
+                situationalNote = null,
+                direction = Direction.SPEND,
+                energyValue = 25,
+                dimension = dimension,
+                createdAtEpochMillis = 100L,
+                feelingState = selection,
+            )
+        )
+
+        assertTrue(repo.moveEntry(date, id, TimeSlot.AFTERNOON, 0))
+
+        val moved = repo.observeDailyAccount(date).first()
+            .ledgerFor(TimeSlot.AFTERNOON).entries.single()
+        assertEquals(id, moved.id)
+        assertEquals(selection, moved.feelingState)
+        assertEquals("scattered/lost/where_was_i", db.dao().getEntry(id)?.feelingState)
+    }
+
+    @Test
+    fun `unrecognized stored feelingState degrades to null when observed`() = runTest {
+        val date = LocalDate.of(2026, 12, 1)
+        val dimension = db.dao().observeAllDimensions().first().first()
+        val id = db.dao().insertEntry(
+            EntryEntity(
+                dateIso = date.toString(),
+                timeSlot = TimeSlot.EARLY_MORNING.name,
+                activity = "Legacy future value",
+                situationalNote = null,
+                direction = Direction.SPEND.name,
+                energyValue = 15,
+                dimensionId = dimension.id,
+                createdAtEpochMillis = 50L,
+                positionInSlot = 0L,
+                feelingState = "not_a_real_state/unknown_phrase",
+            )
+        )
+
+        val account = repo.observeDailyAccount(date).first()
+        val mapped = account.ledgerFor(TimeSlot.EARLY_MORNING).entries.single { it.id == id }
+        assertNull(mapped.feelingState)
+        assertEquals("not_a_real_state/unknown_phrase", db.dao().getEntry(id)?.feelingState)
     }
 
 }
