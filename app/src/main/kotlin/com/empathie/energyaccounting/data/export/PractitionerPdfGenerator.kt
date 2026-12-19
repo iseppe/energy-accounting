@@ -44,11 +44,14 @@ class PractitionerPdfGenerator {
                 val ledger = account.ledgerFor(timeSlot)
                 ledger.entries.forEach { entry ->
                     val note = entry.situationalNote?.let { " - $it" }.orEmpty()
+                    val feelingState = entry.feelingState?.let {
+                        "\n${labels.feelingStatePrefix}: ${labels.resolveFeelingState(it)}"
+                    }.orEmpty()
                     report.tableRow(
                         listOf(
                             "${EnergyFormatter.formatDate(account.date)}\n" +
                                 (labels.timeSlotNames[timeSlot] ?: timeSlot.name),
-                            "${entry.activity}$note",
+                            "${entry.activity}$note$feelingState",
                             labels.resolveDimensionName(entry.dimension),
                             EnergyFormatter.formatSignedValue(entry.direction, entry.energyValue),
                         )
@@ -106,6 +109,16 @@ class PractitionerPdfGenerator {
                     "${labels.gain} +${it.totalGain} | ${labels.spend} -${it.totalSpend} | " +
                     "${labels.net} ${EnergyFormatter.formatNetBalance(it.netBalance)}"
             )
+        }
+
+        if (insights.byFeelingState.isNotEmpty()) {
+            report.section(labels.frequentStates)
+            insights.byFeelingState.forEach {
+                report.bullet(
+                    "${labels.resolveFeelingStateName(it.stateId)}: " +
+                        "${it.entryCount} (${it.sharePercent}%)"
+                )
+            }
         }
 
         report.write(outputStream)
@@ -334,7 +347,7 @@ private class PdfReportBuilder(private val labels: PdfLabels) {
             current.append(String.format(Locale.US, "%.2f %.2f m %.2f %.2f l S\n", x, top, x, bottom))
         }
 
-        current.append("0 RG\n")
+        current.append("0 0 0 RG\n")
     }
 
     private fun charsForWidth(width: Float): Int =

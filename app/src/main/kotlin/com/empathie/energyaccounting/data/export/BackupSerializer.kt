@@ -9,6 +9,7 @@ import com.empathie.energyaccounting.data.local.entity.ReminderScheduleEntity
 import com.empathie.energyaccounting.domain.model.CheckInReminder
 import com.empathie.energyaccounting.domain.model.Direction
 import com.empathie.energyaccounting.domain.model.Entry
+import com.empathie.energyaccounting.domain.model.FeelingStateCatalog
 import com.empathie.energyaccounting.domain.model.SystemDimensionKey
 import com.empathie.energyaccounting.domain.model.TimeSlot
 import kotlinx.serialization.Serializable
@@ -22,8 +23,9 @@ import java.util.Locale
 /**
  * Versioned JSON backup of every local table, plus the restore engine.
  *
- * Exports schema version 3 with per-slot ordering. Restore also accepts v1 and v2
- * backups, remapping every dimension reference onto the local database.
+ * Exports schema version 4 with per-slot ordering and optional feeling states.
+ * Restore also accepts v1, v2 and v3 backups, remapping every dimension reference
+ * onto the local database.
  */
 class BackupSerializer(private val db: EnergyAccountingDatabase) {
 
@@ -68,6 +70,7 @@ class BackupSerializer(private val db: EnergyAccountingDatabase) {
                     dimensionId = it.entry.dimensionId,
                     createdAtEpochMillis = it.entry.createdAtEpochMillis,
                     positionInSlot = it.entry.positionInSlot,
+                    feelingState = FeelingStateCatalog.parseOrNull(it.entry.feelingState)?.toStorageKey(),
                 )
             },
             reminders = dao.getReminderSchedules().map {
@@ -112,7 +115,7 @@ class BackupSerializer(private val db: EnergyAccountingDatabase) {
 
         return when (version) {
             1 -> json.decodeFromString(V1BackupPayload.serializer(), jsonString).toCurrent().copy(schemaVersion = 1)
-            2, 3 -> json.decodeFromString(BackupPayload.serializer(), jsonString)
+            2, 3, 4 -> json.decodeFromString(BackupPayload.serializer(), jsonString)
             else -> throw IllegalArgumentException("Unsupported backup schema version $version")
         }
     }
@@ -156,6 +159,11 @@ class BackupSerializer(private val db: EnergyAccountingDatabase) {
                 "Entry energy value out of range: ${record.energyValue}"
             }
             require(record.activity.isNotBlank()) { "Entry activity must not be blank" }
+            record.feelingState?.let { raw ->
+                requireNotNull(FeelingStateCatalog.parseStrict(raw)) {
+                    "Entry feeling state must not be blank"
+                }
+            }
             if (payload.schemaVersion >= 3) {
                 require(record.positionInSlot != null && record.positionInSlot >= 0L) {
                     "Entry position must be a non-negative integer"
@@ -266,6 +274,9 @@ class BackupSerializer(private val db: EnergyAccountingDatabase) {
         )
         ordered.forEach { record ->
             val dimensionId = idMap[record.dimensionId] ?: return@forEach
+            val feelingState = record.feelingState?.let { raw ->
+                FeelingStateCatalog.parseStrict(raw)?.toStorageKey()
+            }
 
             val entity = EntryEntity(
                 dateIso = record.dateIso,
@@ -276,6 +287,7 @@ class BackupSerializer(private val db: EnergyAccountingDatabase) {
                 energyValue = record.energyValue,
                 dimensionId = dimensionId,
                 createdAtEpochMillis = record.createdAtEpochMillis,
+                feelingState = feelingState,
             )
 
             if (deduplicate && !existingKeys.add(entity.naturalKey())) return@forEach
@@ -321,10 +333,11 @@ class BackupSerializer(private val db: EnergyAccountingDatabase) {
         energyValue.toString(),
         dimensionId.toString(),
         createdAtEpochMillis.toString(),
+        feelingState.orEmpty(),
     ).joinToString("|")
 
     companion object {
-        const val CURRENT_SCHEMA_VERSION = 3
+        const val CURRENT_SCHEMA_VERSION = 4
     }
 }
 
@@ -369,6 +382,7 @@ data class EntryRecord(
     val dimensionId: Long,
     val createdAtEpochMillis: Long,
     val positionInSlot: Long? = null,
+    val feelingState: String? = null,
 )
 
 @Serializable

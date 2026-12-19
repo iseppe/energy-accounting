@@ -30,6 +30,7 @@ data class EmpathieColors(
     val border: Color,
     val onSurfaceMuted: Color,
     val dimensionColors: List<Color>,
+    val feelingStateColors: Map<String, Color>,
     val isDark: Boolean,
 )
 
@@ -43,6 +44,7 @@ val LocalEmpathieColors = staticCompositionLocalOf {
         border = BorderDark,
         onSurfaceMuted = OnSurfaceMutedDark,
         dimensionColors = DimensionColorsDark,
+        feelingStateColors = FeelingStateColorsDark,
         isDark = true,
     )
 }
@@ -110,6 +112,7 @@ fun EmpathieTheme(
             border = BorderDark,
             onSurfaceMuted = OnSurfaceMutedDark,
             dimensionColors = DimensionColorsDark,
+            feelingStateColors = FeelingStateColorsDark,
             isDark = true,
         )
     } else {
@@ -122,6 +125,7 @@ fun EmpathieTheme(
             border = BorderWarmLight,
             onSurfaceMuted = OnSurfaceMutedWarmLight,
             dimensionColors = DimensionColorsLight,
+            feelingStateColors = FeelingStateColorsLight,
             isDark = false,
         )
     }

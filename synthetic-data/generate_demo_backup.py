@@ -5,10 +5,11 @@ Run from the repository root:
 
     python3 synthetic-data/generate_demo_backup.py
 
-The output is a schemaVersion=2 JSON backup that the app's Manage & Export →
+The output is a schemaVersion=4 JSON backup that the app's Manage & Export →
 Restore JSON Backup screen accepts. It covers the last 30 days, all four time
 slots, both directions, seeded and custom dimensions, pinned templates, italian
-accents, unlogged days, and two future entries for the future-date warning.
+accents, unlogged days, sample feeling states, and two future entries for the
+future-date warning.
 """
 
 from __future__ import annotations
@@ -106,6 +107,29 @@ PROFILES = [
 SLOT_ORDER = ["EARLY_MORNING", "LATE_MORNING", "AFTERNOON", "EVENING"]
 SLOT_HOURS = {"EARLY_MORNING": 7, "LATE_MORNING": 11, "AFTERNOON": 15, "EVENING": 20}
 
+# ---- Feeling states --------------------------------------------------------
+# Valid FeelingStateCatalog storage keys mixing depths 1, 2, and 3.
+FEELING_STATE_SAMPLES = [
+    "regulated/steady/calm_present",
+    "shutdown",
+    "masking/robot/robot_mode",
+    "overloaded/fullhead",
+    "disconnected/dunno",
+    "overloaded",
+    "overloaded/fullhead/foggy_slow",
+    "scattered/lost",
+    "activated",
+    "regulated/steady",
+    "masking",
+    "dysregulated",
+    "scattered/lost/where_was_i",
+    "frozen",
+    "disconnected/dunno/no_words",
+    "disconnected",
+    "regulated/rested",
+    "shame/normal",
+]
+
 # ---- Templates ------------------------------------------------------------
 
 TEMPLATE_SPECS = [
@@ -153,6 +177,8 @@ def add_entry(entries, day, slot, activity, note_index=None):
         "energyValue": value,
         "dimensionId": dimension,
         "createdAtEpochMillis": epoch(day.year, day.month, day.day, SLOT_HOURS[slot], index * 7),
+        "positionInSlot": index,
+        "feelingState": None,
     })
 
 
@@ -191,6 +217,15 @@ def main():
     add_entry(entries, future, "EARLY_MORNING", PAPERWORK, 0)
     add_entry(entries, future, "AFTERNOON", CALL, 0)
 
+    # Tag roughly 45% of entries with a representative feeling state, cycling
+    # through the sample pool so every depth and example appears in the demo.
+    feeling_random = random.Random(20261219)
+    tagged_count = 0
+    for entry in entries:
+        if feeling_random.random() < 0.45:
+            entry["feelingState"] = FEELING_STATE_SAMPLES[tagged_count % len(FEELING_STATE_SAMPLES)]
+            tagged_count += 1
+
     by_activity = {}
     for entry in entries:
         by_activity.setdefault(entry["activity"].strip().lower(), []).append(entry)
@@ -218,7 +253,7 @@ def main():
     ]
 
     payload = {
-        "schemaVersion": 2,
+        "schemaVersion": 4,
         "dimensions": DIMENSIONS,
         "templates": templates,
         "entries": sorted(entries, key=lambda e: (e["dateIso"], e["createdAtEpochMillis"])),

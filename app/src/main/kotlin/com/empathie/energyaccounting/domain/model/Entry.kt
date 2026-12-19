@@ -22,6 +22,7 @@ class Entry(
     val dimension: EnergyDimension,
     val createdAtEpochMillis: Long,
     val positionInSlot: Long = 0L,
+    val feelingState: FeelingStateSelection? = null,
 ) {
     init {
         require(energyValue in MIN_ENERGY_VALUE..MAX_ENERGY_VALUE) {
@@ -45,6 +46,7 @@ class Entry(
         dimension: EnergyDimension = this.dimension,
         createdAtEpochMillis: Long = this.createdAtEpochMillis,
         positionInSlot: Long = this.positionInSlot,
+        feelingState: FeelingStateSelection? = this.feelingState,
     ): Entry = Entry(
         id = id,
         date = date,
@@ -56,6 +58,7 @@ class Entry(
         dimension = dimension,
         createdAtEpochMillis = createdAtEpochMillis,
         positionInSlot = positionInSlot,
+        feelingState = feelingState,
     )
 
     override fun equals(other: Any?): Boolean {
@@ -70,7 +73,8 @@ class Entry(
             energyValue == other.energyValue &&
             dimension == other.dimension &&
             createdAtEpochMillis == other.createdAtEpochMillis &&
-            positionInSlot == other.positionInSlot
+            positionInSlot == other.positionInSlot &&
+            feelingState == other.feelingState
     }
 
     override fun hashCode(): Int = listOf(
@@ -84,12 +88,14 @@ class Entry(
         dimension,
         createdAtEpochMillis,
         positionInSlot,
+        feelingState,
     ).hashCode()
 
     override fun toString(): String =
         "Entry(id=$id, date=$date, timeSlot=$timeSlot, activity='$activity', " +
             "situationalNote=$situationalNote, direction=$direction, energyValue=$energyValue, " +
-            "dimension=$dimension, createdAtEpochMillis=$createdAtEpochMillis, positionInSlot=$positionInSlot)"
+            "dimension=$dimension, createdAtEpochMillis=$createdAtEpochMillis, " +
+            "positionInSlot=$positionInSlot, feelingState=$feelingState)"
 
     companion object {
         const val MIN_ENERGY_VALUE = 1

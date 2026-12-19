@@ -46,6 +46,20 @@ data class EnergyChartPoint(
 )
 
 /**
+ * One Feeling State's count and energy totals across a period.
+ *
+ * [sharePercent] is computed over state-tagged entries only, so it matches the
+ * `"<tagged> of <total> entries"` sample-size subtitle.
+ */
+data class FeelingStateSummary(
+    val stateId: String,
+    val entryCount: Int,
+    val sharePercent: Int,
+    val totalSpend: Int,
+    val totalGain: Int,
+)
+
+/**
  * Aggregated insights for an inclusive [startDate]..[endDate] range.
  *
  * [averageDailyNet] divides [netBalance] by [activeDaysCount] with integer division and
@@ -62,4 +76,7 @@ data class PeriodInsights(
     val byDimension: List<DimensionImpactSummary>,
     val byTimeSlot: List<TimeSlotImpactSummary>,
     val chartPoints: List<EnergyChartPoint>,
+    val totalEntriesCount: Int = 0,
+    val taggedFeelingStateCount: Int = 0,
+    val byFeelingState: List<FeelingStateSummary> = emptyList(),
 )

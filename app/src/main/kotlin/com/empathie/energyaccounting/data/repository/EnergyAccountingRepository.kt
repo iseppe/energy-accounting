@@ -14,6 +14,7 @@ import com.empathie.energyaccounting.domain.model.DailyAccount
 import com.empathie.energyaccounting.domain.model.Direction
 import com.empathie.energyaccounting.domain.model.EnergyDimension
 import com.empathie.energyaccounting.domain.model.Entry
+import com.empathie.energyaccounting.domain.model.FeelingStateCatalog
 import com.empathie.energyaccounting.domain.model.PeriodInsights
 import com.empathie.energyaccounting.domain.model.SystemDimensionKey
 import com.empathie.energyaccounting.domain.model.TimeSlot
@@ -307,6 +308,7 @@ class EnergyAccountingRepository(private val db: EnergyAccountingDatabase) {
         dimension = dimension.toDomain(),
         createdAtEpochMillis = entry.createdAtEpochMillis,
         positionInSlot = entry.positionInSlot,
+        feelingState = FeelingStateCatalog.parseOrNull(entry.feelingState),
     )
 
     private fun Entry.toEntity(): EntryEntity = EntryEntity(
@@ -320,6 +322,7 @@ class EnergyAccountingRepository(private val db: EnergyAccountingDatabase) {
         dimensionId = dimension.id,
         createdAtEpochMillis = createdAtEpochMillis,
         positionInSlot = positionInSlot,
+        feelingState = feelingState?.toStorageKey(),
     )
 
     private fun ActivityTemplate.toEntity(): ActivityTemplateEntity = ActivityTemplateEntity(

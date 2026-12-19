@@ -39,4 +39,5 @@ data class EntryEntity(
     val dimensionId: Long,
     val createdAtEpochMillis: Long,
     @ColumnInfo(defaultValue = "0") val positionInSlot: Long = 0L,
+    @ColumnInfo(defaultValue = "NULL") val feelingState: String? = null,
 )

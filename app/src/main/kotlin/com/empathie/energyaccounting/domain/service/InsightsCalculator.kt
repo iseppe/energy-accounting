@@ -5,6 +5,8 @@ import com.empathie.energyaccounting.domain.model.Direction
 import com.empathie.energyaccounting.domain.model.EnergyChartPoint
 import com.empathie.energyaccounting.domain.model.EnergyDimension
 import com.empathie.energyaccounting.domain.model.Entry
+import com.empathie.energyaccounting.domain.model.FeelingStateCatalog
+import com.empathie.energyaccounting.domain.model.FeelingStateSummary
 import com.empathie.energyaccounting.domain.model.PeriodInsights
 import com.empathie.energyaccounting.domain.model.TimeSlot
 import com.empathie.energyaccounting.domain.model.TimeSlotImpactSummary
@@ -94,6 +96,33 @@ object InsightsCalculator {
                 .toList()
         }
 
+        val taggedEntries = inRange.mapNotNull { entry ->
+            entry.feelingState?.let { state -> state.stateId to entry }
+        }
+        val taggedFeelingStateCount = taggedEntries.size
+        val catalogOrder = FeelingStateCatalog.states
+            .mapIndexed { index, state -> state.id to index }
+            .toMap()
+        val byFeelingState = taggedEntries
+            .groupBy({ it.first }, { it.second })
+            .map { (stateId, stateEntries) ->
+                FeelingStateSummary(
+                    stateId = stateId,
+                    entryCount = stateEntries.size,
+                    sharePercent = sharePercent(stateEntries.size, taggedFeelingStateCount),
+                    totalSpend = stateEntries
+                        .filter { it.direction == Direction.SPEND }
+                        .sumOf { it.energyValue },
+                    totalGain = stateEntries
+                        .filter { it.direction == Direction.GAIN }
+                        .sumOf { it.energyValue },
+                )
+            }
+            .sortedWith(
+                compareByDescending<FeelingStateSummary> { it.entryCount }
+                    .thenBy { catalogOrder[it.stateId] ?: Int.MAX_VALUE }
+            )
+
         return PeriodInsights(
             startDate = startDate,
             endDate = endDate,
@@ -105,6 +134,9 @@ object InsightsCalculator {
             byDimension = byDimension,
             byTimeSlot = byTimeSlot,
             chartPoints = chartPoints,
+            totalEntriesCount = inRange.size,
+            taggedFeelingStateCount = taggedFeelingStateCount,
+            byFeelingState = byFeelingState,
         )
     }
 

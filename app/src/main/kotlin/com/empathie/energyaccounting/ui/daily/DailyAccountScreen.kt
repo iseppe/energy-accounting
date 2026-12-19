@@ -77,11 +77,14 @@ import com.empathie.energyaccounting.domain.model.DailyAccount
 import com.empathie.energyaccounting.domain.model.Direction
 import com.empathie.energyaccounting.domain.model.EnergyDimension
 import com.empathie.energyaccounting.domain.model.Entry
+import com.empathie.energyaccounting.domain.model.FeelingStateSelection
 import com.empathie.energyaccounting.domain.model.SystemDimensionKey
 import com.empathie.energyaccounting.domain.model.TimeSlot
 import com.empathie.energyaccounting.domain.model.TimeSlotLedger
 import com.empathie.energyaccounting.domain.service.EnergyFormatter
 import com.empathie.energyaccounting.ui.common.LocalAppHaptics
+import com.empathie.energyaccounting.ui.common.feelingStateColor
+import com.empathie.energyaccounting.ui.common.formatFeelingStateCompact
 import com.empathie.energyaccounting.ui.theme.LocalEmpathieColors
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
@@ -240,6 +243,7 @@ fun DailyAccountScreen(viewModel: DailyAccountViewModel) {
             onDismiss = viewModel::requestDismissDraft,
             onActivityChange = viewModel::onActivityChange,
             onSituationalNoteChange = viewModel::onSituationalNoteChange,
+            onFeelingStateChange = viewModel::onFeelingStateChange,
             onTimeSlotChange = viewModel::onTimeSlotChange,
             onDirectionChange = viewModel::onDirectionChange,
             onEnergyValueChange = viewModel::onEnergyValueChange,
@@ -665,6 +669,12 @@ private fun EntryRow(entry: Entry, onClick: () -> Unit, modifier: Modifier = Mod
                 style = MaterialTheme.typography.labelSmall,
                 color = colors.onSurfaceMuted,
             )
+            entry.feelingState?.let { state ->
+                FeelingStateChip(
+                    state = state,
+                    modifier = Modifier.padding(top = 4.dp),
+                )
+            }
         }
         Spacer(Modifier.width(8.dp))
         Text(
@@ -677,6 +687,39 @@ private fun EntryRow(entry: Entry, onClick: () -> Unit, modifier: Modifier = Mod
         // The slot subtotal sits 36.dp from the card content edge (4.dp gap + 32.dp add
         // button); this row is inset by its own 10.dp padding, so 26.dp lines the value up.
         Spacer(Modifier.width(26.dp))
+    }
+}
+
+@Composable
+private fun FeelingStateChip(
+    state: FeelingStateSelection,
+    modifier: Modifier = Modifier,
+) {
+    val colors = LocalEmpathieColors.current
+    val context = LocalContext.current
+    Surface(
+        shape = RoundedCornerShape(50),
+        color = colors.surfaceRaised,
+        modifier = modifier,
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(7.dp)
+                    .clip(RoundedCornerShape(50))
+                    .background(feelingStateColor(colors, state.stateId)),
+            )
+            Spacer(Modifier.width(5.dp))
+            Text(
+                text = formatFeelingStateCompact(context, state),
+                style = MaterialTheme.typography.labelSmall,
+                color = colors.onSurfaceMuted,
+                modifier = Modifier.weight(1f, fill = false),
+            )
+        }
     }
 }
 

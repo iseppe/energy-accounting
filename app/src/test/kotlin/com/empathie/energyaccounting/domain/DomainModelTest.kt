@@ -100,4 +100,66 @@ class DomainModelTest {
         assertEquals("0", EnergyFormatter.formatSpendTotal(0))
         assertEquals("-35", EnergyFormatter.formatSpendTotal(35))
     }
+
+    @Test
+    fun `Entry defaults feelingState to null and preserves it across copy`() {
+        val entry = Entry(
+            date = LocalDate.of(2026, 11, 12),
+            timeSlot = TimeSlot.LATE_MORNING,
+            activity = "Lunch in cafeteria",
+            situationalNote = null,
+            direction = Direction.SPEND,
+            energyValue = 50,
+            dimension = sensory,
+            createdAtEpochMillis = 1000L,
+        )
+        assertNull(entry.feelingState)
+
+        val selection = FeelingStateSelection("overloaded", "fullhead", "foggy_slow")
+        val withFeelingState = entry.copy(feelingState = selection)
+        assertEquals(selection, withFeelingState.feelingState)
+        assertEquals(entry.activity, withFeelingState.activity)
+        assertNull(withFeelingState.copy(feelingState = null).feelingState)
+    }
+
+    @Test
+    fun `bare Entry copy preserves feelingState`() {
+        val selection = FeelingStateSelection("overloaded", "fullhead", "foggy_slow")
+        val entry = Entry(
+            date = LocalDate.of(2026, 11, 12),
+            timeSlot = TimeSlot.LATE_MORNING,
+            activity = "Lunch in cafeteria",
+            situationalNote = null,
+            direction = Direction.SPEND,
+            energyValue = 50,
+            dimension = sensory,
+            createdAtEpochMillis = 1000L,
+            feelingState = selection,
+        )
+
+        assertEquals(selection, entry.copy().feelingState)
+    }
+
+    @Test
+    fun `Entry equality and hashCode include feelingState`() {
+        val base = Entry(
+            date = LocalDate.of(2026, 11, 12),
+            timeSlot = TimeSlot.LATE_MORNING,
+            activity = "Lunch in cafeteria",
+            situationalNote = null,
+            direction = Direction.SPEND,
+            energyValue = 50,
+            dimension = sensory,
+            createdAtEpochMillis = 1000L,
+        )
+        val state = FeelingStateSelection("overloaded", "fullhead")
+        val first = base.copy(feelingState = state)
+        val second = base.copy(feelingState = FeelingStateSelection("overloaded", "fullhead"))
+        val different = base.copy(feelingState = FeelingStateSelection("overloaded"))
+
+        assertEquals(first, second)
+        assertEquals(first.hashCode(), second.hashCode())
+        assertNotEquals(first, different)
+        assertNotEquals(first, base)
+    }
 }

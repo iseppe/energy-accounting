@@ -47,3 +47,34 @@ val DimensionColorsLight = listOf(
     Color(0xFF8A7124),
     Color(0xFF4F7A3A),
 )
+
+// Feeling state palette: 12 muted hues, calm in Warm Light and never alarm red.
+val FeelingStateColorsLight: Map<String, Color> = mapOf(
+    "regulated" to Color(0xFF5D917B),
+    "activated" to Color(0xFFC49A3A),
+    "overloaded" to Color(0xFFCC7E47),
+    "dysregulated" to Color(0xFFB85A4A),
+    "shutdown" to Color(0xFF5B82A6),
+    "disconnected" to Color(0xFF6B8FA3),
+    "alert" to Color(0xFFA3727A),
+    "scattered" to Color(0xFFA88B5A),
+    "masking" to Color(0xFF7E77A6),
+    "frozen" to Color(0xFF54858A),
+    "fawning" to Color(0xFF9B8370),
+    "shame" to Color(0xFF8F5E72),
+)
+
+val FeelingStateColorsDark: Map<String, Color> = mapOf(
+    "regulated" to Color(0xFF5EC2A6),
+    "activated" to Color(0xFFE0BA60),
+    "overloaded" to Color(0xFFE29B61),
+    "dysregulated" to Color(0xFFD97C6C),
+    "shutdown" to Color(0xFF7DA6CC),
+    "disconnected" to Color(0xFF8FB3C7),
+    "alert" to Color(0xFFC4929A),
+    "scattered" to Color(0xFFC9AC7A),
+    "masking" to Color(0xFFA29BCC),
+    "frozen" to Color(0xFF76A8AD),
+    "fawning" to Color(0xFFBDA490),
+    "shame" to Color(0xFFB58296),
+)

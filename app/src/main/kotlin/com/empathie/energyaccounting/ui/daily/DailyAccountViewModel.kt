@@ -8,6 +8,7 @@ import com.empathie.energyaccounting.domain.model.DailyAccount
 import com.empathie.energyaccounting.domain.model.Direction
 import com.empathie.energyaccounting.domain.model.EnergyDimension
 import com.empathie.energyaccounting.domain.model.Entry
+import com.empathie.energyaccounting.domain.model.FeelingStateSelection
 import com.empathie.energyaccounting.domain.model.TimeSlot
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -34,6 +35,7 @@ data class EntryDraftState(
     val timeSlot: TimeSlot,
     val activity: String = "",
     val situationalNote: String = "",
+    val feelingState: FeelingStateSelection? = null,
     val direction: Direction = Direction.SPEND,
     val energyValue: Int = 30,
     val selectedDimensionId: Long? = null,
@@ -187,6 +189,7 @@ class DailyAccountViewModel(
                 timeSlot = entry.timeSlot,
                 activity = entry.activity,
                 situationalNote = entry.situationalNote.orEmpty(),
+                feelingState = entry.feelingState,
                 direction = entry.direction,
                 energyValue = entry.energyValue,
                 selectedDimensionId = entry.dimension.id,
@@ -255,6 +258,10 @@ class DailyAccountViewModel(
         _draftState.update { it?.copy(situationalNote = text) }
     }
 
+    fun onFeelingStateChange(selection: FeelingStateSelection?) {
+        _draftState.update { it?.copy(feelingState = selection) }
+    }
+
     fun onTimeSlotChange(timeSlot: TimeSlot) {
         _draftState.update { it?.copy(timeSlot = timeSlot) }
     }
@@ -304,6 +311,7 @@ class DailyAccountViewModel(
                 timeSlot = draft.timeSlot,
                 activity = activity,
                 situationalNote = draft.situationalNote.takeIf { it.isNotBlank() },
+                feelingState = draft.feelingState,
                 direction = draft.direction,
                 energyValue = draft.energyValue.coerceIn(Entry.MIN_ENERGY_VALUE, Entry.MAX_ENERGY_VALUE),
                 dimension = dimension,

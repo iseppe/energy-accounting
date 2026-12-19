@@ -5,8 +5,10 @@ import androidx.test.core.app.ApplicationProvider
 import com.empathie.energyaccounting.data.diagnostics.AdjustableClock
 import com.empathie.energyaccounting.data.local.EnergyAccountingDatabase
 import com.empathie.energyaccounting.data.repository.EnergyAccountingRepository
+import com.empathie.energyaccounting.domain.model.ActivityTemplate
 import com.empathie.energyaccounting.domain.model.Direction
 import com.empathie.energyaccounting.domain.model.Entry
+import com.empathie.energyaccounting.domain.model.FeelingStateSelection
 import com.empathie.energyaccounting.domain.model.TimeSlot
 import com.empathie.energyaccounting.ui.daily.DailyAccountViewModel
 import kotlinx.coroutines.flow.first
@@ -315,6 +317,131 @@ class DailyAccountViewModelTest {
         val unchanged = repo.observeDailyAccount(date).first()
             .slots.getValue(TimeSlot.AFTERNOON).entries.first()
         assertEquals(60, unchanged.energyValue)
+    }
+
+    @Test
+    fun `onFeelingStateChange updates the draft, marks it dirty, and saveDraft persists it`() = runTest {
+        val date = LocalDate.of(2026, 11, 12)
+        val dimension = repo.observeActiveDimensions().first().first()
+        val vm = DailyAccountViewModel(repo, fixedClock)
+        vm.openNewEntrySheet(preferredSlot = TimeSlot.AFTERNOON)
+        assertFalse(vm.draftHasUnsavedChanges)
+
+        val selection = FeelingStateSelection("overloaded", "fullhead", "foggy_slow")
+        vm.onFeelingStateChange(selection)
+
+        assertEquals(selection, vm.draftState.value!!.feelingState)
+        assertTrue(vm.draftHasUnsavedChanges)
+
+        vm.onActivityChange("Noisy cafe")
+        vm.onSelectDimension(dimension.id)
+        vm.saveDraft()
+
+        val saved = repo.observeDailyAccount(date).first()
+            .ledgerFor(TimeSlot.AFTERNOON).entries.single()
+        assertEquals(selection, saved.feelingState)
+    }
+
+    @Test
+    fun `openEditEntrySheet populates feelingState from the saved entry`() = runTest {
+        val date = LocalDate.of(2026, 11, 12)
+        val dimension = repo.observeActiveDimensions().first().first()
+        val selection = FeelingStateSelection("overloaded", "fullhead")
+        repo.saveEntry(
+            Entry(
+                date = date,
+                timeSlot = TimeSlot.AFTERNOON,
+                activity = "Noisy cafe",
+                situationalNote = null,
+                direction = Direction.SPEND,
+                energyValue = 40,
+                dimension = dimension,
+                createdAtEpochMillis = 1000L,
+                feelingState = selection,
+            )
+        )
+        val vm = DailyAccountViewModel(repo, fixedClock)
+        vm.selectDate(date)
+        val entry = repo.observeDailyAccount(date).first()
+            .ledgerFor(TimeSlot.AFTERNOON).entries.single()
+
+        vm.openEditEntrySheet(entry)
+
+        assertEquals(selection, vm.draftState.value!!.feelingState)
+        assertFalse(vm.draftHasUnsavedChanges)
+    }
+
+    @Test
+    fun `applying a template preserves an already selected feelingState`() = runTest {
+        val dimension = repo.observeActiveDimensions().first().first()
+        repo.saveTemplate(
+            ActivityTemplate(
+                activityName = "Morning walk",
+                defaultDirection = Direction.GAIN,
+                defaultEnergyValue = 25,
+                defaultDimension = dimension,
+            )
+        )
+        val template = repo.observeTemplates().first().single()
+        val vm = DailyAccountViewModel(repo, fixedClock)
+        vm.openNewEntrySheet(preferredSlot = TimeSlot.EARLY_MORNING)
+        val selection = FeelingStateSelection("regulated", "steady", "calm_present")
+        vm.onFeelingStateChange(selection)
+
+        vm.applyTemplate(template)
+
+        assertEquals(selection, vm.draftState.value!!.feelingState)
+        assertEquals(template.activityName, vm.draftState.value!!.activity)
+    }
+
+    @Test
+    fun `changing feelingState on a template matched draft does not mark template defaults modified`() = runTest {
+        val dimension = repo.observeActiveDimensions().first().first()
+        repo.saveTemplate(
+            ActivityTemplate(
+                activityName = "Morning walk",
+                defaultDirection = Direction.GAIN,
+                defaultEnergyValue = 25,
+                defaultDimension = dimension,
+            )
+        )
+        val template = repo.observeTemplates().first().single()
+        val vm = DailyAccountViewModel(repo, fixedClock)
+        vm.openNewEntrySheet(preferredSlot = TimeSlot.EARLY_MORNING)
+        vm.applyTemplate(template)
+        assertFalse(vm.draftState.value!!.hasModifiedTemplateDefaults)
+
+        vm.onFeelingStateChange(FeelingStateSelection("shutdown", "spent"))
+        assertFalse(vm.draftState.value!!.hasModifiedTemplateDefaults)
+
+        vm.onFeelingStateChange(null)
+        assertFalse(vm.draftState.value!!.hasModifiedTemplateDefaults)
+    }
+
+    @Test
+    fun `changing feelingState never mutates direction, energyValue, or selectedDimensionId`() = runTest {
+        val dimension = repo.observeActiveDimensions().first().first()
+        repo.saveTemplate(
+            ActivityTemplate(
+                activityName = "Morning walk",
+                defaultDirection = Direction.GAIN,
+                defaultEnergyValue = 25,
+                defaultDimension = dimension,
+            )
+        )
+        val template = repo.observeTemplates().first().single()
+        val vm = DailyAccountViewModel(repo, fixedClock)
+        vm.openNewEntrySheet(preferredSlot = TimeSlot.EARLY_MORNING)
+        vm.applyTemplate(template)
+        val before = vm.draftState.value!!
+
+        vm.onFeelingStateChange(FeelingStateSelection("masking", "hold", "cant_drop"))
+
+        val after = vm.draftState.value!!
+        assertEquals(before.direction, after.direction)
+        assertEquals(before.energyValue, after.energyValue)
+        assertEquals(before.selectedDimensionId, after.selectedDimensionId)
+        assertEquals(FeelingStateSelection("masking", "hold", "cant_drop"), after.feelingState)
     }
 
     @Test

@@ -12,6 +12,7 @@ import android.provider.Settings
 import android.text.format.DateFormat
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContract
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -99,6 +100,7 @@ import com.empathie.energyaccounting.ui.common.DateField
 import com.empathie.energyaccounting.ui.common.EnergyDirectionAndValueSelector
 import com.empathie.energyaccounting.ui.common.LocalAppHaptics
 import com.empathie.energyaccounting.ui.common.SelectablePill
+import com.empathie.energyaccounting.ui.common.formatFeelingStateFull
 import com.empathie.energyaccounting.ui.daily.dimensionLabel
 import com.empathie.energyaccounting.ui.daily.timeSlotLabel
 import com.empathie.energyaccounting.ui.theme.LocalEmpathieColors
@@ -114,7 +116,36 @@ import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-private enum class ExportKind { PDF, CSV, JSON, DEBUG_LOG }
+internal enum class ExportKind(val mimeType: String) {
+    PDF("application/pdf"),
+    CSV("text/csv"),
+    JSON("application/json"),
+    DEBUG_LOG("text/plain"),
+}
+
+internal data class ExportDocumentSpec(
+    val mimeType: String,
+    val fileName: String,
+)
+
+/**
+ * SAF `ACTION_CREATE_DOCUMENT` contract that passes the exact MIME type per export kind.
+ *
+ * Using a wildcard MIME type makes Android treat duplicate filenames as
+ * `application/octet-stream` ("BIN file") and append `(1)` after the extension (e.g.
+ * `report.pdf (1)`), breaking PDF viewers. Passing the real MIME type keeps the
+ * extension intact (`report (1).pdf`).
+ */
+internal class CreateTypedDocumentContract : ActivityResultContract<ExportDocumentSpec, Uri?>() {
+    override fun createIntent(context: Context, input: ExportDocumentSpec): Intent =
+        Intent(Intent.ACTION_CREATE_DOCUMENT)
+            .addCategory(Intent.CATEGORY_OPENABLE)
+            .setType(input.mimeType)
+            .putExtra(Intent.EXTRA_TITLE, input.fileName)
+
+    override fun parseResult(resultCode: Int, intent: Intent?): Uri? =
+        intent.takeIf { resultCode == Activity.RESULT_OK }?.data
+}
 
 private data class ExportRequest(
     val kind: ExportKind,
@@ -207,7 +238,7 @@ fun ManageExportScreen(viewModel: ManageExportViewModel, updateViewModel: Update
     }
 
     val createDocument = rememberLauncherForActivityResult(
-        ActivityResultContracts.CreateDocument("*/*")
+        CreateTypedDocumentContract()
     ) { uri ->
         val request = pendingExport
         pendingExport = null
@@ -222,7 +253,10 @@ fun ManageExportScreen(viewModel: ManageExportViewModel, updateViewModel: Update
                             PdfLabels.from(context),
                         )
 
-                        ExportKind.CSV -> viewModel.buildCsv { dimensionLabel(context, it) }
+                        ExportKind.CSV -> viewModel.buildCsv(
+                            dimensionLabel = { dimensionLabel(context, it) },
+                            feelingStateLabel = { formatFeelingStateFull(context, it) },
+                        )
                         ExportKind.JSON -> viewModel.buildJson()
                         ExportKind.DEBUG_LOG -> viewModel.buildDebugLog(
                             buildId = BuildConfig.BUILD_ID,
@@ -579,7 +613,12 @@ fun ManageExportScreen(viewModel: ManageExportViewModel, updateViewModel: Update
                     onClick = {
                         haptics.tick()
                         pendingExport = ExportRequest(ExportKind.CSV)
-                        createDocument.launch("energy-accounting-${LocalDate.now()}.csv")
+                        createDocument.launch(
+                            ExportDocumentSpec(
+                                mimeType = ExportKind.CSV.mimeType,
+                                fileName = "energy-accounting-${LocalDate.now()}.csv",
+                            )
+                        )
                     },
                     modifier = Modifier.fillMaxWidth(),
                 ) {
@@ -589,7 +628,12 @@ fun ManageExportScreen(viewModel: ManageExportViewModel, updateViewModel: Update
                     onClick = {
                         haptics.tick()
                         pendingExport = ExportRequest(ExportKind.JSON)
-                        createDocument.launch("energy-accounting-backup-${LocalDate.now()}.json")
+                        createDocument.launch(
+                            ExportDocumentSpec(
+                                mimeType = ExportKind.JSON.mimeType,
+                                fileName = "energy-accounting-backup-${LocalDate.now()}.json",
+                            )
+                        )
                     },
                     modifier = Modifier.fillMaxWidth(),
                 ) {
@@ -815,7 +859,12 @@ fun ManageExportScreen(viewModel: ManageExportViewModel, updateViewModel: Update
                         onClick = {
                             haptics.tick()
                             pendingExport = ExportRequest(ExportKind.DEBUG_LOG)
-                            createDocument.launch("energy-accounting-debug-${LocalDate.now()}.log")
+                            createDocument.launch(
+                                ExportDocumentSpec(
+                                    mimeType = ExportKind.DEBUG_LOG.mimeType,
+                                    fileName = "energy-accounting-debug-${LocalDate.now()}.log",
+                                )
+                            )
                         },
                         modifier = Modifier.fillMaxWidth(),
                     ) {
@@ -885,7 +934,12 @@ fun ManageExportScreen(viewModel: ManageExportViewModel, updateViewModel: Update
             onSave = { start, end ->
                 val (normalizedStart, normalizedEnd) = normalizeRange(start, end)
                 pendingExport = ExportRequest(ExportKind.PDF, normalizedStart, normalizedEnd)
-                createDocument.launch("energy-accounting-report-${LocalDate.now()}.pdf")
+                createDocument.launch(
+                    ExportDocumentSpec(
+                        mimeType = ExportKind.PDF.mimeType,
+                        fileName = "energy-accounting-report-${LocalDate.now()}.pdf",
+                    )
+                )
                 showPdfRange = false
             },
         )

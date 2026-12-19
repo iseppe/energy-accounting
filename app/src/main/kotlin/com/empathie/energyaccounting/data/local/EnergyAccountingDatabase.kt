@@ -18,7 +18,7 @@ import com.empathie.energyaccounting.domain.model.TimeSlot
         ActivityTemplateEntity::class,
         ReminderScheduleEntity::class,
     ],
-    version = 3,
+    version = 4,
     exportSchema = false,
 )
 abstract class EnergyAccountingDatabase : RoomDatabase() {
@@ -73,6 +73,13 @@ abstract class EnergyAccountingDatabase : RoomDatabase() {
     )
 
     companion object {
+        /** Optional structured feeling state storage key; existing v3 entries start as NULL. */
+        val MIGRATION_3_4: Migration = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `entries` ADD COLUMN `feelingState` TEXT DEFAULT NULL")
+            }
+        }
+
         /** Preserve the previous creation-time order independently in each day and slot. */
         val MIGRATION_2_3: Migration = object : Migration(2, 3) {
             override fun migrate(db: SupportSQLiteDatabase) {
