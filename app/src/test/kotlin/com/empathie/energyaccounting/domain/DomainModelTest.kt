@@ -123,6 +123,24 @@ class DomainModelTest {
     }
 
     @Test
+    fun `bare Entry copy preserves feelingState`() {
+        val selection = FeelingStateSelection("overloaded", "fullhead", "foggy_slow")
+        val entry = Entry(
+            date = LocalDate.of(2026, 11, 12),
+            timeSlot = TimeSlot.LATE_MORNING,
+            activity = "Lunch in cafeteria",
+            situationalNote = null,
+            direction = Direction.SPEND,
+            energyValue = 50,
+            dimension = sensory,
+            createdAtEpochMillis = 1000L,
+            feelingState = selection,
+        )
+
+        assertEquals(selection, entry.copy().feelingState)
+    }
+
+    @Test
     fun `Entry equality and hashCode include feelingState`() {
         val base = Entry(
             date = LocalDate.of(2026, 11, 12),

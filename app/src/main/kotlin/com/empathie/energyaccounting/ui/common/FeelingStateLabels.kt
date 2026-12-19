@@ -113,11 +113,11 @@ fun searchFeelingPhrases(
             normalizeSearchText(feelingStateName(context, state.id)),
             normalizeSearchText(feelingEmotionSubtitle(context, state.id)),
         )
-        state.phrases.forEach { phrase ->
+        FeelingStateCatalog.visiblePhrases(state, selectedPhraseId = null).forEach { phrase ->
             val phraseLabel = normalizeSearchText(
                 feelingPhraseLabel(context, state.id, phrase.id),
             )
-            val cueLabels = phrase.cues.map { cue ->
+            val cueLabels = FeelingStateCatalog.visibleCues(phrase, selectedCueId = null).map { cue ->
                 normalizeSearchText(
                     feelingCueLabel(context, state.id, phrase.id, cue.id),
                 )

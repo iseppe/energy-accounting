@@ -4,6 +4,8 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performSemanticsAction
@@ -141,10 +143,24 @@ class AddEditEntrySheetTest {
         compose.onNodeWithText("Explore how this feels").clickSemantics()
         compose.onNodeWithText("How are you right now?").assertIsDisplayed()
 
-        compose.onNodeWithContentDescription("Overloaded").clickSemantics()
+        compose.onNodeWithContentDescription("Overloaded, overwhelmed").clickSemantics()
         compose.onNodeWithText("Use", substring = true).clickSemantics()
 
         assertEquals(listOf<FeelingStateSelection?>(FeelingStateSelection("overloaded")), changes)
         compose.onNodeWithText("How are you right now?").assertDoesNotExist()
+    }
+
+    @Test
+    fun `closing the picker discards edits and leaves the draft unchanged`() {
+        val changes = mutableListOf<FeelingStateSelection?>()
+        setSheetContent(defaultDraft(), onFeelingStateChange = { changes += it })
+
+        compose.onNodeWithText("Explore how this feels").clickSemantics()
+        compose.onNodeWithContentDescription("Overloaded, overwhelmed").clickSemantics()
+        compose.onAllNodesWithContentDescription("Close").onLast().clickSemantics()
+
+        assertEquals(emptyList<FeelingStateSelection?>(), changes)
+        compose.onNodeWithText("How are you right now?").assertDoesNotExist()
+        compose.onNodeWithText("Explore how this feels").assertIsDisplayed()
     }
 }

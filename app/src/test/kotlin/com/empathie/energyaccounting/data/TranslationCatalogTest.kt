@@ -4,7 +4,9 @@ import android.content.Context
 import android.content.res.Configuration
 import androidx.test.core.app.ApplicationProvider
 import com.empathie.energyaccounting.R
+import com.empathie.energyaccounting.data.export.PdfLabels
 import com.empathie.energyaccounting.domain.model.FeelingStateCatalog
+import com.empathie.energyaccounting.ui.common.buildFeelingStateLabelMap
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -92,6 +94,21 @@ class TranslationCatalogTest {
         assertEquals("Testa troppo piena", itCtx.getString(R.string.feeling_phrase_overloaded_fullhead))
         assertEquals("Foggy · slow", enCtx.getString(R.string.feeling_cue_overloaded_fullhead_foggy_slow))
         assertEquals("Nebbia · lento", itCtx.getString(R.string.feeling_cue_overloaded_fullhead_foggy_slow))
+    }
+
+    @Test
+    fun `pdf english feeling state defaults stay in parity with translations_json resources`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val enConfig = Configuration(context.resources.configuration).apply { setLocale(Locale.ENGLISH) }
+        val enCtx = context.createConfigurationContext(enConfig)
+
+        val fromResources = PdfLabels.from(enCtx)
+        val expectedLabels = buildFeelingStateLabelMap(enCtx)
+
+        assertEquals(expectedLabels, fromResources.feelingStateLabels)
+        assertEquals(fromResources.feelingStateLabels, PdfLabels.english.feelingStateLabels)
+        assertEquals(fromResources.feelingStatePrefix, PdfLabels.english.feelingStatePrefix)
+        assertEquals(fromResources.frequentStates, PdfLabels.english.frequentStates)
     }
 
     @Test

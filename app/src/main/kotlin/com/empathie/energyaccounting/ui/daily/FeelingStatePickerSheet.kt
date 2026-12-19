@@ -91,10 +91,10 @@ internal fun FeelingStatePickerSheet(
     onConfirm: (FeelingStateSelection?) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val colors = LocalEmpathieColors.current
     val context = LocalContext.current
     val haptics = LocalAppHaptics.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val sheetSurface = MaterialTheme.colorScheme.surface
     val maxSheetHeight = (LocalConfiguration.current.screenHeightDp * 0.9f).dp
 
     var localSelection by remember(initialSelection) { mutableStateOf(initialSelection) }
@@ -158,6 +158,7 @@ internal fun FeelingStatePickerSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
+        containerColor = sheetSurface,
         contentWindowInsets = {
             WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical)
         },
@@ -247,6 +248,7 @@ internal fun FeelingStatePickerSheet(
                                 stateId = match.state.id,
                                 phraseId = match.phrase.id,
                             )
+                            mode = FeelingPickerMode.LIST
                             searchQuery = ""
                         },
                     )
@@ -261,6 +263,7 @@ internal fun FeelingStatePickerSheet(
                                     states = visibleStates,
                                     selectedStateId = selectedStateId,
                                     onSelectState = ::selectState,
+                                    sheetSurface = sheetSurface,
                                 )
                             }
                         }
@@ -326,7 +329,11 @@ internal fun FeelingStatePickerSheet(
                         .weight(1f)
                         .heightIn(min = 48.dp),
                 ) {
-                    Text(useLabel)
+                    Text(
+                        text = useLabel,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
             }
         }

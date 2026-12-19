@@ -190,7 +190,7 @@ object FeelingStateCatalog {
             }
         }
         if (cueId != null) {
-            require(findCue(stateId, phraseId!!, cueId) != null) {
+            require(phraseId != null && findCue(stateId, phraseId, cueId) != null) {
                 "Unknown feeling cue: '$raw'"
             }
         }

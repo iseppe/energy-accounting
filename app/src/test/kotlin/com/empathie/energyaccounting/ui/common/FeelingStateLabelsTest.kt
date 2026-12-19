@@ -6,6 +6,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.test.core.app.ApplicationProvider
 import com.empathie.energyaccounting.domain.model.FeelingStateCatalog
 import com.empathie.energyaccounting.domain.model.FeelingStateSelection
+import com.empathie.energyaccounting.ui.theme.EmpathieColors
 import com.empathie.energyaccounting.ui.theme.FeelingStateColorsDark
 import com.empathie.energyaccounting.ui.theme.FeelingStateColorsLight
 import org.junit.Assert.assertEquals
@@ -159,6 +160,28 @@ class FeelingStateLabelsTest {
             "Expected blank query to return no matches",
             searchFeelingPhrases(context, "   ").isEmpty(),
         )
+    }
+
+    @Test
+    fun `feelingStateColor resolves catalog colors and falls back to muted surface for unknown ids`() {
+        val colors = EmpathieColors(
+            gain = Color.Unspecified,
+            spend = Color.Unspecified,
+            net = Color.Unspecified,
+            surfaceRaised = Color.Unspecified,
+            surfaceSunken = Color.Unspecified,
+            border = Color.Unspecified,
+            onSurfaceMuted = Color(0xFF626875),
+            dimensionColors = emptyList(),
+            feelingStateColors = FeelingStateColorsLight,
+            isDark = false,
+        )
+
+        assertEquals(
+            FeelingStateColorsLight.getValue("overloaded"),
+            feelingStateColor(colors, "overloaded"),
+        )
+        assertEquals(colors.onSurfaceMuted, feelingStateColor(colors, "unknown_state"))
     }
 
     @Test

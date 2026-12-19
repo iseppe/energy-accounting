@@ -1,8 +1,13 @@
 package com.empathie.energyaccounting.ui.daily
 
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -104,7 +109,9 @@ class FeelingStatePickerSheetTest {
     fun `wheel accessible state target selects depth 1 and Use confirms`() {
         openSheet()
 
-        compose.onNodeWithContentDescription("Overloaded").clickSemantics()
+        compose.onNodeWithContentDescription("Overloaded, overwhelmed")
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton))
+            .clickSemantics()
         clickUse()
 
         assertEquals(listOf<FeelingStateSelection?>(FeelingStateSelection("overloaded")), confirmCalls)
@@ -176,6 +183,43 @@ class FeelingStatePickerSheetTest {
             listOf<FeelingStateSelection?>(FeelingStateCatalog.NOT_SURE_SELECTION),
             confirmCalls,
         )
+    }
+
+    @Test
+    fun `toggling the active cue again collapses back to depth 2`() {
+        openSheet()
+
+        selectOverloadedDepth2InListMode()
+        compose.onNodeWithText("Foggy · slow").clickSemantics()
+        compose.onNodeWithText("Foggy · slow").clickSemantics()
+        compose.onNodeWithText("Stuck · nothing clicks").assertIsDisplayed()
+
+        clickUse()
+        assertEquals(
+            listOf<FeelingStateSelection?>(FeelingStateSelection("overloaded", "fullhead")),
+            confirmCalls,
+        )
+    }
+
+    @Test
+    fun `Clear is disabled when opened with no selection`() {
+        openSheet()
+
+        compose.onNodeWithText("Clear").assertIsNotEnabled()
+    }
+
+    @Test
+    fun `selecting a search result from default wheel mode switches to list and shows cues`() {
+        openSheet()
+
+        compose.onNodeWithText("Search phrases or feelings").performTextInput("noise")
+        compose.waitForIdle()
+        compose.onNodeWithText("Too much noise or light").clickSemantics()
+
+        compose.onNodeWithText("All states").assertIsDisplayed()
+        compose.onNodeWithText("On edge · prickly").assertIsDisplayed()
+        compose.onNodeWithText("Hurts · need to leave").assertIsDisplayed()
+        compose.onNodeWithText("noise").assertDoesNotExist()
     }
 
     @Test

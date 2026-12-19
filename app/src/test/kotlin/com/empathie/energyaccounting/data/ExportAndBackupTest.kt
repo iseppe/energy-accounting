@@ -586,6 +586,50 @@ class ExportAndBackupTest {
     }
 
     @Test
+    fun `merge restoring v1 v2 and v3 backups leaves feelingState null and deduplicates untagged entries`() = runTest {
+        val v2 = """
+            {"schemaVersion":2,"dimensions":[{"id":1,"name":"Physical","systemKey":"PHYSICAL","colorIndex":0}],
+             "entries":[
+              {"dateIso":"2026-11-12","timeSlot":"LATE_MORNING","activity":"Safe",
+              "direction":"SPEND","energyValue":10,"dimensionId":1,"createdAtEpochMillis":100},
+              {"dateIso":"2026-11-12","timeSlot":"LATE_MORNING","activity":"Merged",
+              "direction":"SPEND","energyValue":10,"dimensionId":1,"createdAtEpochMillis":200}]}
+        """.trimIndent()
+        val v1 = v2.replace("\"schemaVersion\":2", "\"schemaVersion\":1")
+            .replace("\"dimensionId\"", "\"primaryDimensionId\"")
+        val v3 = v2.replace("\"schemaVersion\":2", "\"schemaVersion\":3")
+            .replace("\"createdAtEpochMillis\":100}", "\"createdAtEpochMillis\":100,\"positionInSlot\":0}")
+            .replace("\"createdAtEpochMillis\":200}", "\"createdAtEpochMillis\":200,\"positionInSlot\":0}")
+
+        val repo = EnergyAccountingRepository(db2)
+        val physical = repo.observeActiveDimensions().first()
+            .first { it.systemKey == SystemDimensionKey.PHYSICAL }
+        repo.saveEntry(
+            Entry(
+                date = LocalDate.of(2026, 11, 12),
+                timeSlot = TimeSlot.LATE_MORNING,
+                activity = "Safe",
+                situationalNote = null,
+                direction = Direction.SPEND,
+                energyValue = 10,
+                dimension = physical,
+                createdAtEpochMillis = 100L,
+            )
+        )
+
+        for (backup in listOf(v1, v2, v3)) {
+            BackupSerializer(db2).restoreJson(backup, RestoreMode.MERGE)
+            val entries = repo.observeDailyAccount(LocalDate.of(2026, 11, 12)).first()
+                .ledgerFor(TimeSlot.LATE_MORNING).entries
+            assertEquals(listOf("Safe", "Merged"), entries.map { it.activity })
+            entries.forEach { entry ->
+                assertNull(entry.feelingState)
+                assertNull(db2.dao().getEntry(entry.id)?.feelingState)
+            }
+        }
+    }
+
+    @Test
     fun `v4 restore rejects unknown or malformed feelingState before mutating data`() = runTest {
         val date = LocalDate.of(2026, 11, 12)
         val repo = EnergyAccountingRepository(db2)

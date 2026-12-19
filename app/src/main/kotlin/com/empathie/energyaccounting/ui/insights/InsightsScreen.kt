@@ -254,7 +254,6 @@ fun InsightsScreen(viewModel: InsightsViewModel) {
         if (hasCurrentInsights && insights.byFeelingState.isNotEmpty()) {
             item {
                 SectionCard(title = stringResource(R.string.insights_frequent_states)) {
-                    val colors = LocalEmpathieColors.current
                     Text(
                         text = stringResource(
                             R.string.insights_states_tagged_subtitle,

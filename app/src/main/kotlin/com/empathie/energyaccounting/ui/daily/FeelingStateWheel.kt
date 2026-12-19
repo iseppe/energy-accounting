@@ -25,6 +25,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.nativeCanvas
@@ -33,12 +34,15 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -151,6 +155,7 @@ internal fun FeelingStateWheel(
     selectedStateId: String?,
     onSelectState: (FeelingStateSpec) -> Unit,
     modifier: Modifier = Modifier,
+    sheetSurface: Color = MaterialTheme.colorScheme.surface,
 ) {
     val colors = LocalEmpathieColors.current
     val context = LocalContext.current
@@ -159,7 +164,7 @@ internal fun FeelingStateWheel(
     val selectedState = states.firstOrNull { it.id == selectedStateId }
     val activeStateId = selectedState?.id
     val segmentCount = states.size.coerceAtLeast(1)
-    val surfaceColor = MaterialTheme.colorScheme.onSurface
+    val onSurfaceColor = MaterialTheme.colorScheme.onSurface
     val labelPaint = remember {
         Paint().apply {
             isAntiAlias = true
@@ -213,6 +218,7 @@ internal fun FeelingStateWheel(
                     else -> 0.34f
                 }
                 val stateColor = feelingStateColor(colors, state.id)
+                val renderedColor = stateColor.copy(alpha = alpha).compositeOver(sheetSurface)
                 val path = wedgePath(
                     centerX = centerX,
                     centerY = centerY,
@@ -221,11 +227,11 @@ internal fun FeelingStateWheel(
                     startAngleDegrees = -90f + index * sweep + gapDegrees / 2f,
                     sweepDegrees = sweep - gapDegrees,
                 )
-                drawPath(path = path, color = stateColor.copy(alpha = alpha))
+                drawPath(path = path, color = renderedColor)
                 if (state.id == activeStateId) {
                     drawPath(
                         path = path,
-                        color = surfaceColor.copy(alpha = 0.85f),
+                        color = onSurfaceColor.copy(alpha = 0.85f),
                         style = Stroke(width = 2.dp.toPx()),
                     )
                 }
@@ -242,16 +248,24 @@ internal fun FeelingStateWheel(
 
             val midRadius = (innerRadius + outerRadius) / 2f
             val maxLabelWidth = (outerRadius - innerRadius) * 0.82f
-            val baselineOffset = -(labelPaint.ascent() + labelPaint.descent()) / 2f
             labelPaint.textSize = 9.sp.toPx()
+            val baselineOffset = -(labelPaint.ascent() + labelPaint.descent()) / 2f
             states.forEachIndexed { index, state ->
                 val angleDegrees = -90f + (index + 0.5f) * sweep
                 val angleRadians = Math.toRadians(angleDegrees.toDouble())
                 val label = feelingStateName(context, state.id)
-                val stateColor = feelingStateColor(colors, state.id)
+                val alpha = when {
+                    activeStateId == null -> 0.92f
+                    state.id == activeStateId -> 1f
+                    else -> 0.34f
+                }
+                val renderedColor = feelingStateColor(colors, state.id)
+                    .copy(alpha = alpha)
+                    .compositeOver(sheetSurface)
                 labelPaint.color = (
-                    if (stateColor.luminance() > 0.4f) Color(0xFF1B1F27) else Color.White
+                    if (renderedColor.luminance() > 0.4f) Color(0xFF1B1F27) else Color.White
                     ).toArgb()
+                labelPaint.textScaleX = 1f
                 val measuredWidth = labelPaint.measureText(label)
                 labelPaint.textScaleX = if (measuredWidth > maxLabelWidth && measuredWidth > 0f) {
                     maxLabelWidth / measuredWidth
@@ -267,7 +281,6 @@ internal fun FeelingStateWheel(
                 drawContext.canvas.nativeCanvas.drawText(label, 0f, baselineOffset, labelPaint)
                 drawContext.canvas.nativeCanvas.restore()
             }
-            labelPaint.textScaleX = 1f
         }
 
         if (selectedState == null) {
@@ -280,12 +293,16 @@ internal fun FeelingStateWheel(
                     style = MaterialTheme.typography.bodyMedium,
                     color = colors.onSurfaceMuted,
                     textAlign = TextAlign.Center,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                     text = stringResource(R.string.feeling_state_wheel_center_bottom),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold,
                     textAlign = TextAlign.Center,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         } else {
@@ -307,6 +324,7 @@ internal fun FeelingStateWheel(
                     color = MaterialTheme.colorScheme.onSurface,
                     textAlign = TextAlign.Center,
                     maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                     text = feelingEmotionSubtitle(context, selectedState.id),
@@ -314,6 +332,7 @@ internal fun FeelingStateWheel(
                     color = colors.onSurfaceMuted,
                     textAlign = TextAlign.Center,
                     maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }
@@ -323,13 +342,16 @@ internal fun FeelingStateWheel(
             content = {
                 states.forEach { state ->
                     val name = feelingStateName(context, state.id)
+                    val emotion = feelingEmotionSubtitle(context, state.id)
+                    val description = "$name, $emotion"
                     val isSelected = state.id == activeStateId
                     Box(
                         modifier = Modifier
                             .size(WHEEL_TARGET_DP.dp)
                             .focusable()
                             .semantics {
-                                contentDescription = name
+                                contentDescription = description
+                                role = Role.RadioButton
                                 selected = isSelected
                                 onClick(label = name) {
                                     haptics.tick()

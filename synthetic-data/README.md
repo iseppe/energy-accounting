@@ -2,7 +2,7 @@
 
 A ready-to-restore backup for showcasing the app with realistic data.
 
-**File:** `energy-accounting-demo-backup.json` (schemaVersion 2, ~61 KB)
+**File:** `energy-accounting-demo-backup.json` (schemaVersion 4, ~74 KB)
 
 ## What it contains
 
@@ -16,11 +16,13 @@ A ready-to-restore backup for showcasing the app with realistic data.
 | Today (13/11/2026) | 10 entries, Gain +140, Spend −175, Net −35 |
 | Future entries | 2 on 14/11/2026 (for the future-date warning) |
 | Reminders | All four enabled: 09:30, 12:30, 17:30, 21:00 |
+| Feeling states | Sample depth 1–3 states across many entries |
 
 The data mixes recurring routines, work/school, sensory and social load, recovery
 activities, situational notes (including Italian accents such as *Caffè* and
-*Perché*), every time slot, and both directions so the Daily Account, Insights,
-PDF/CSV exports, and the trend chart all have something meaningful to show.
+*Perché*), sample feeling states across depths 1–3, every time slot, and both
+directions so the Daily Account, Insights, PDF/CSV exports, and the trend chart
+all have something meaningful to show.
 
 ## Import on the phone
 
