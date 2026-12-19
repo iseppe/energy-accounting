@@ -13,11 +13,13 @@ import com.empathie.energyaccounting.domain.model.FeelingStateSelection
 import com.empathie.energyaccounting.ui.theme.EmpathieTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import kotlin.math.abs
 
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "w411dp-h1200dp")
@@ -78,6 +80,24 @@ class FeelingStatePickerSheetTest {
         assertEquals(3, hitTestWheelSegment(dx = 70f, dy = 5f, innerRadius = 40f, outerRadius = 100f, segmentCount = 12))
         assertEquals(6, hitTestWheelSegment(dx = -5f, dy = 70f, innerRadius = 40f, outerRadius = 100f, segmentCount = 12))
         assertEquals(9, hitTestWheelSegment(dx = -70f, dy = -5f, innerRadius = 40f, outerRadius = 100f, segmentCount = 12))
+    }
+
+    @Test
+    fun `wheel label rotation keeps all 12 segment labels upright`() {
+        val sweep = 360f / 12
+        (0 until 12).forEach { index ->
+            val angleDegrees = -90f + (index + 0.5f) * sweep
+            val rotation = wheelLabelRotation(angleDegrees)
+            assertTrue(
+                "segment $index rotation $rotation should be normalized to [0, 360)",
+                rotation >= 0f && rotation < 360f,
+            )
+            val signed = if (rotation > 180f) rotation - 360f else rotation
+            assertTrue(
+                "segment $index at $angleDegrees produced upside-down rotation $rotation",
+                abs(signed) <= 90f + 0.001f,
+            )
+        }
     }
 
     @Test

@@ -124,6 +124,20 @@ internal fun hitTestWheelSegment(
 }
 
 /**
+ * Tangent rotation for a wedge label centered at [angleDegrees] on the wheel.
+ *
+ * [angleDegrees] uses screen coordinates (0° = 3 o'clock, clockwise positive).
+ * The returned rotation is normalized to `[0, 360)` and flipped by 180° when
+ * the base tangent rotation would put the text upside down, keeping every
+ * label within ±90° of horizontal.
+ */
+internal fun wheelLabelRotation(angleDegrees: Float): Float {
+    val rotation0 = ((angleDegrees + 90f) % 360f + 360f) % 360f
+    val upright = if (rotation0 > 90f && rotation0 < 270f) rotation0 + 180f else rotation0
+    return ((upright % 360f) + 360f) % 360f
+}
+
+/**
  * One-ring interactive Feeling State wheel with a centered state/emotion disc.
  *
  * Taps on a wedge select that state and tick haptics. Each wedge also gets an
@@ -246,7 +260,7 @@ internal fun FeelingStateWheel(
                 }
                 val centroidX = centerX + midRadius * cos(angleRadians).toFloat()
                 val centroidY = centerY + midRadius * sin(angleRadians).toFloat()
-                val rotation = angleDegrees + 90f + if (angleDegrees in 90f..270f) 180f else 0f
+                val rotation = wheelLabelRotation(angleDegrees)
                 drawContext.canvas.nativeCanvas.save()
                 drawContext.canvas.nativeCanvas.translate(centroidX, centroidY)
                 drawContext.canvas.nativeCanvas.rotate(rotation)
