@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -56,11 +57,16 @@ import com.empathie.energyaccounting.R
 import com.empathie.energyaccounting.domain.model.ActivityTemplate
 import com.empathie.energyaccounting.domain.model.Direction
 import com.empathie.energyaccounting.domain.model.EnergyDimension
+import com.empathie.energyaccounting.domain.model.FeelingStateSelection
 import com.empathie.energyaccounting.domain.model.TimeSlot
 import com.empathie.energyaccounting.domain.service.EnergyFormatter
 import com.empathie.energyaccounting.ui.common.EnergyDirectionAndValueSelector
 import com.empathie.energyaccounting.ui.common.LocalAppHaptics
 import com.empathie.energyaccounting.ui.common.SelectablePill
+import com.empathie.energyaccounting.ui.common.feelingCueLabel
+import com.empathie.energyaccounting.ui.common.feelingEmotionSubtitle
+import com.empathie.energyaccounting.ui.common.feelingStateColor
+import com.empathie.energyaccounting.ui.common.formatFeelingStateCompact
 import com.empathie.energyaccounting.ui.theme.LocalEmpathieColors
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
@@ -75,6 +81,7 @@ internal fun AddEditEntrySheet(
     onDismiss: () -> Unit,
     onActivityChange: (String) -> Unit,
     onSituationalNoteChange: (String) -> Unit,
+    onFeelingStateChange: (FeelingStateSelection?) -> Unit,
     onTimeSlotChange: (TimeSlot) -> Unit,
     onDirectionChange: (Direction) -> Unit,
     onEnergyValueChange: (Int) -> Unit,
@@ -91,6 +98,7 @@ internal fun AddEditEntrySheet(
     val currentOnDismiss by rememberUpdatedState(onDismiss)
     val currentHasUnsavedChanges by rememberUpdatedState(hasUnsavedChanges)
     var pendingDismiss by remember { mutableStateOf(false) }
+    var showFeelingStatePicker by remember { mutableStateOf(false) }
     val sheetState = rememberModalBottomSheetState(
         skipPartiallyExpanded = true,
         confirmValueChange = { value ->
@@ -183,6 +191,21 @@ internal fun AddEditEntrySheet(
             )
 
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                SectionLabel(stringResource(R.string.feeling_state_section))
+                FeelingStateTriggerCard(
+                    selection = draft.feelingState,
+                    onClick = {
+                        haptics.tick()
+                        showFeelingStatePicker = true
+                    },
+                    onClear = {
+                        haptics.tick()
+                        onFeelingStateChange(null)
+                    },
+                )
+            }
+
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 SectionLabel(stringResource(R.string.time_slot))
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(TimeSlot.entries) { timeSlot ->
@@ -270,6 +293,17 @@ internal fun AddEditEntrySheet(
                 }
             }
         }
+    }
+
+    if (showFeelingStatePicker) {
+        FeelingStatePickerSheet(
+            initialSelection = draft.feelingState,
+            onConfirm = { selection ->
+                showFeelingStatePicker = false
+                onFeelingStateChange(selection)
+            },
+            onDismiss = { showFeelingStatePicker = false },
+        )
     }
 }
 
@@ -404,6 +438,97 @@ private fun AllTemplatesDialog(
             }
         },
     )
+}
+
+@Composable
+private fun FeelingStateTriggerCard(
+    selection: FeelingStateSelection?,
+    onClick: () -> Unit,
+    onClear: () -> Unit,
+) {
+    val colors = LocalEmpathieColors.current
+    val context = LocalContext.current
+    val stateColor = selection?.let { feelingStateColor(colors, it.stateId) }
+
+    Surface(
+        shape = RoundedCornerShape(14.dp),
+        color = colors.surfaceRaised,
+        border = BorderStroke(
+            1.dp,
+            stateColor?.copy(alpha = 0.7f) ?: colors.border,
+        ),
+        tonalElevation = 1.dp,
+        shadowElevation = 1.dp,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(
+                    start = 12.dp,
+                    top = 10.dp,
+                    bottom = 10.dp,
+                    end = if (selection == null) 12.dp else 0.dp,
+                ),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            MiniFeelingWheel(activeStateId = selection?.stateId)
+            if (selection == null) {
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    Text(
+                        text = stringResource(R.string.feeling_state_empty_title),
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    Text(
+                        text = stringResource(R.string.feeling_state_empty_subtitle),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = colors.onSurfaceMuted,
+                    )
+                }
+            } else {
+                val secondary = selection.cueId?.let { cueId ->
+                    selection.phraseId?.let { phraseId ->
+                        feelingCueLabel(context, selection.stateId, phraseId, cueId)
+                    }
+                } ?: feelingEmotionSubtitle(context, selection.stateId)
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    Text(
+                        text = formatFeelingStateCompact(context, selection),
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    Text(
+                        text = secondary,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = colors.onSurfaceMuted,
+                    )
+                }
+                IconButton(
+                    onClick = onClear,
+                    modifier = Modifier.size(48.dp),
+                ) {
+                    Icon(
+                        Icons.Filled.Close,
+                        contentDescription = stringResource(R.string.clear_feeling_state),
+                        tint = colors.onSurfaceMuted,
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
+            }
+        }
+    }
 }
 
 @Composable
