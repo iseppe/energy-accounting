@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
@@ -37,6 +38,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -93,6 +95,7 @@ internal fun FeelingStatePickerSheet(
 ) {
     val context = LocalContext.current
     val haptics = LocalAppHaptics.current
+    val colors = LocalEmpathieColors.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val sheetSurface = MaterialTheme.colorScheme.surface
     val maxSheetHeight = (LocalConfiguration.current.screenHeightDp * 0.9f).dp
@@ -211,12 +214,31 @@ internal fun FeelingStatePickerSheet(
                     value = searchQuery,
                     onValueChange = { searchQuery = it },
                     placeholder = {
-                        Text(stringResource(R.string.feeling_state_search_placeholder))
+                        Text(
+                            text = stringResource(R.string.feeling_state_search_placeholder),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
                     },
                     leadingIcon = {
                         Icon(Icons.Filled.Search, contentDescription = null)
                     },
                     singleLine = true,
+                    textStyle = MaterialTheme.typography.bodyMedium,
+                    shape = RoundedCornerShape(50),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedContainerColor = colors.surfaceRaised,
+                        unfocusedContainerColor = colors.surfaceRaised,
+                        focusedBorderColor = MaterialTheme.colorScheme.primary,
+                        unfocusedBorderColor = colors.border,
+                        focusedLeadingIconColor = MaterialTheme.colorScheme.primary,
+                        unfocusedLeadingIconColor = colors.onSurfaceMuted,
+                        focusedPlaceholderColor = colors.onSurfaceMuted,
+                        unfocusedPlaceholderColor = colors.onSurfaceMuted,
+                        cursorColor = MaterialTheme.colorScheme.primary,
+                        focusedTextColor = MaterialTheme.colorScheme.onSurface,
+                        unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
+                    ),
                     modifier = Modifier.weight(1f),
                 )
                 OutlinedButton(
@@ -225,7 +247,7 @@ internal fun FeelingStatePickerSheet(
                         localSelection = FeelingStateCatalog.NOT_SURE_SELECTION
                         searchQuery = ""
                     },
-                    modifier = Modifier.heightIn(min = 48.dp),
+                    modifier = Modifier.height(56.dp),
                 ) {
                     Text(stringResource(R.string.feeling_state_not_sure))
                 }
@@ -234,7 +256,7 @@ internal fun FeelingStatePickerSheet(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .weight(1f, fill = false)
+                    .weight(1f)
                     .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {

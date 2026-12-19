@@ -220,7 +220,7 @@
     <string name="feeling_state_picker_title">How are you right now?</string>
     <string name="feeling_state_mode_wheel">Wheel</string>
     <string name="feeling_state_mode_list">List &amp; Search</string>
-    <string name="feeling_state_search_placeholder">Search phrases or feelings</string>
+    <string name="feeling_state_search_placeholder">Search phrases</string>
     <string name="feeling_state_not_sure">Not sure</string>
     <string name="feeling_state_wheel_center_top">How are you</string>
     <string name="feeling_state_wheel_center_bottom">right now?</string>

@@ -8,6 +8,7 @@ import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -212,7 +213,7 @@ class FeelingStatePickerSheetTest {
     fun `selecting a search result from default wheel mode switches to list and shows cues`() {
         openSheet()
 
-        compose.onNodeWithText("Search phrases or feelings").performTextInput("noise")
+        compose.onNodeWithText("Search phrases").performTextInput("noise")
         compose.waitForIdle()
         compose.onNodeWithText("Too much noise or light").clickSemantics()
 
@@ -227,7 +228,7 @@ class FeelingStatePickerSheetTest {
         openSheet()
         selectListMode()
 
-        compose.onNodeWithText("Search phrases or feelings").performTextInput("noise")
+        compose.onNodeWithText("Search phrases").performTextInput("noise")
         compose.waitForIdle()
 
         compose.onNodeWithText("Too much noise or light").assertIsDisplayed()
@@ -262,5 +263,33 @@ class FeelingStatePickerSheetTest {
 
         assertEquals(0, confirmCalls.size)
         assertEquals(1, dismissCalls)
+    }
+
+    @Test
+    fun `switching between wheel and list keeps the sheet header and footer anchored`() {
+        openSheet()
+        val titleBefore = compose.onNodeWithText("How are you right now?")
+            .fetchSemanticsNode().boundsInRoot.top
+        val footerBefore = compose.onNodeWithText("Use", substring = true)
+            .fetchSemanticsNode().boundsInRoot.top
+
+        selectListMode()
+
+        val titleAfter = compose.onNodeWithText("How are you right now?")
+            .fetchSemanticsNode().boundsInRoot.top
+        val footerAfter = compose.onNodeWithText("Use", substring = true)
+            .fetchSemanticsNode().boundsInRoot.top
+        assertEquals("Sheet title moved when switching to List & Search", titleBefore, titleAfter, 0.5f)
+        assertEquals("Sheet footer moved when switching to List & Search", footerBefore, footerAfter, 0.5f)
+    }
+
+    @Test
+    fun `search field stays a compact single-line height`() {
+        openSheet()
+        val fieldHeightDp = compose.onNode(hasSetTextAction())
+            .fetchSemanticsNode().boundsInRoot.height / compose.density.density
+        // Robolectric's text metrics make a single-line M3 field measure 68dp (56dp on device);
+        // a two-line wrapped placeholder measured 80dp+.
+        assertTrue("Search field height $fieldHeightDp dp should stay compact", fieldHeightDp <= 72f)
     }
 }
