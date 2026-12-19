@@ -347,7 +347,7 @@ private class PdfReportBuilder(private val labels: PdfLabels) {
             current.append(String.format(Locale.US, "%.2f %.2f m %.2f %.2f l S\n", x, top, x, bottom))
         }
 
-        current.append("0 RG\n")
+        current.append("0 0 0 RG\n")
     }
 
     private fun charsForWidth(width: Float): Int =

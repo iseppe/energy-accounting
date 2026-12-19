@@ -298,6 +298,29 @@ class ExportAndBackupTest {
     }
 
     @Test
+    fun `PractitionerPdfGenerator emits valid RG color operators in table borders`() {
+        val date = LocalDate.of(2026, 12, 19)
+        val physical = EnergyDimension(1L, "Physical", SystemDimensionKey.PHYSICAL, 0)
+        val entry = Entry(
+            date = date, timeSlot = TimeSlot.EARLY_MORNING, activity = "Test",
+            situationalNote = null, direction = Direction.SPEND, energyValue = 10,
+            dimension = physical, createdAtEpochMillis = 100L,
+        )
+        val account = DailyAccount.fromEntries(date, listOf(entry))
+        val insights = InsightsCalculator.calculate(date, date, listOf(entry), listOf(physical))
+        val out = ByteArrayOutputStream()
+        PractitionerPdfGenerator().generateReport(out, date, date, listOf(account), insights, PdfLabels.english)
+        val pdf = String(out.toByteArray(), Charsets.ISO_8859_1)
+
+        val rgLines = pdf.lineSequence().filter { it.trimEnd().endsWith(" RG") }.toList()
+        assertTrue("Expected RG operators in PDF content", rgLines.isNotEmpty())
+        rgLines.forEach { line ->
+            val tokens = line.trim().split(Regex("\\s+"))
+            assertEquals("RG operator must have exactly 3 numeric operands: '$line'", 4, tokens.size)
+        }
+    }
+
+    @Test
     fun `MERGE keeps the local template baseline when the backup has the same normalized name`() = runTest {
         val repo1 = EnergyAccountingRepository(db1)
         val repo2 = EnergyAccountingRepository(db2)
